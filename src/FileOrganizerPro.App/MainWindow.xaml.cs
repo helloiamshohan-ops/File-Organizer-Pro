@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO.Packaging;
 using System.Windows;
 using System.Windows.Controls;
 using FileOrganizerPro.App.Converters;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
 
     private void EnsureDesignResourcesLoaded()
     {
+        _ = PackUriHelper.UriSchemePack;
+
         if (Application.Current?.TryFindResource("PrimaryButtonStyle") is not null)
         {
             return;

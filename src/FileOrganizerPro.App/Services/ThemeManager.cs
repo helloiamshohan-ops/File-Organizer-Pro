@@ -1,3 +1,4 @@
+using System.IO.Packaging;
 using System.Windows;
 using FileOrganizerPro.Core.Models;
 
@@ -5,6 +6,11 @@ namespace FileOrganizerPro.App.Services;
 
 public static class ThemeManager
 {
+    static ThemeManager()
+    {
+        _ = PackUriHelper.UriSchemePack;
+    }
+
     private static readonly Uri LightThemeUri =
         new("pack://application:,,,/FileOrganizerPro;component/Themes/LightTheme.xaml", UriKind.Absolute);
 

@@ -1,9 +1,10 @@
 using System.IO;
+using System.IO.Packaging;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
-using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using FileOrganizerPro.App;
 using FileOrganizerPro.App.Services;
 using FileOrganizerPro.App.ViewModels;
@@ -137,6 +138,8 @@ public sealed class ViewModelAndUiLayoutTests
         {
             try
             {
+                _ = PackUriHelper.UriSchemePack;
+
                 using var workspace = new TempWorkspace();
                 workspace.CreateSourceFile("sample.png", "image");
 
@@ -150,6 +153,8 @@ public sealed class ViewModelAndUiLayoutTests
                 {
                     DataContext = vm
                 };
+
+                var rootLayout = Assert.IsAssignableFrom<FrameworkElement>(window.Content);
 
                 (double Width, double Height)[] commonSizes =
                 [
@@ -181,20 +186,33 @@ public sealed class ViewModelAndUiLayoutTests
                         foreach (var section in allSections)
                         {
                             vm.CurrentSection = section;
-                            window.Measure(new Size(width, height));
-                            window.Arrange(new Rect(0, 0, width, height));
-                            window.UpdateLayout();
+                            rootLayout.Measure(new Size(width, height));
+                            rootLayout.Arrange(new Rect(0, 0, width, height));
+                            rootLayout.UpdateLayout();
 
-                            Assert.Equal(width, window.RenderSize.Width);
-                            Assert.Equal(height, window.RenderSize.Height);
+                            Assert.Equal(width, rootLayout.ActualWidth);
+                            Assert.Equal(height, rootLayout.ActualHeight);
                         }
                     }
                 }
 
+                // Render visual bitmap at normal and minimum window dimensions to verify full WPF drawing pipeline
+                foreach (var (w, h) in new[] { (1180, 760), (860, 580) })
+                {
+                    rootLayout.Measure(new Size(w, h));
+                    rootLayout.Arrange(new Rect(0, 0, w, h));
+                    rootLayout.UpdateLayout();
+
+                    var bitmap = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                    bitmap.Render(rootLayout);
+                    Assert.Equal(w, bitmap.PixelWidth);
+                    Assert.Equal(h, bitmap.PixelHeight);
+                }
+
                 // Verify screen-reader AutomationProperties.Name labels exist across visual tree
                 vm.CurrentSection = NavigationSection.Home;
-                window.UpdateLayout();
-                var labeledElements = CountLabeledAccessibleElements(window);
+                rootLayout.UpdateLayout();
+                var labeledElements = CountLabeledAccessibleElements(rootLayout);
                 Assert.True(labeledElements >= 8, $"Expected at least 8 accessible labeled controls, found {labeledElements}.");
 
                 // Verify About credit text

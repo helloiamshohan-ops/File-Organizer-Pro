@@ -36,7 +36,19 @@ jobs:
         run: dotnet build FileOrganizerPro.sln --configuration Release --no-restore
 
       - name: Run unit, integration, and UI tests
-        run: dotnet test FileOrganizerPro.sln --configuration Release --no-build --verbosity normal
+        shell: pwsh
+        run: |
+          $output = dotnet test FileOrganizerPro.sln --configuration Release --no-build --verbosity normal 2>&1
+          $exitCode = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          if ($exitCode -ne 0) {
+            $failedLines = ($output | Select-String -Pattern "Failed|Error Message:|Stack Trace:|Assert\.|Exception" -Context 0,3 | Out-String)
+            $escaped = $failedLines -replace "%","%25" -replace "`r","%0D" -replace "`n","%0A"
+            Write-Host "::error title=Test Failure::$escaped"
+            exit $exitCode
+          }
+          $summary = ($output | Select-String -Pattern "Passed!" | Out-String).Trim()
+          Write-Host "::notice title=Test Results::$summary"
 
       - name: Verify self-contained win-x64 publish
         run: >-
