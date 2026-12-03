@@ -1,0 +1,11 @@
+* text=auto
+*.cs text
+*.xaml text
+*.csproj text
+*.props text
+*.sln text
+*.json text
+*.yml text
+*.md text
+*.ico binary
+*.png binary

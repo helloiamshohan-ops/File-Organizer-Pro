@@ -1,0 +1,89 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Core Surfaces -->
+  <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F4F6FA" />
+  <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#EBF0F7" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F8FAFC" />
+  <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#EFF4FB" />
+  <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="#E0EBFF" />
+  <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF" />
+
+  <!-- Borders & Dividers -->
+  <SolidColorBrush x:Key="BorderSubtleBrush" Color="#DCE3EE" />
+  <SolidColorBrush x:Key="BorderStrongBrush" Color="#BCC8DA" />
+  <SolidColorBrush x:Key="FocusRingBrush" Color="#2563EB" />
+
+  <!-- Typography -->
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="#5B6B82" />
+  <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFF" />
+
+  <!-- Brand & Safe Navigation Accent (Cobalt) -->
+  <SolidColorBrush x:Key="AccentPrimaryBrush" Color="#2563EB" />
+  <SolidColorBrush x:Key="AccentPrimaryHoverBrush" Color="#1D4ED8" />
+  <SolidColorBrush x:Key="AccentPrimaryPressedBrush" Color="#1E40AF" />
+  <SolidColorBrush x:Key="AccentSubtleBgBrush" Color="#EBF2FF" />
+  <SolidColorBrush x:Key="AccentSubtleBorderBrush" Color="#BFDBFE" />
+  <SolidColorBrush x:Key="AccentSubtleTextBrush" Color="#1E40AF" />
+
+  <!-- File-Changing Execute Accent (Distinct Deep Teal-Emerald) -->
+  <SolidColorBrush x:Key="ExecutePrimaryBrush" Color="#0F766E" />
+  <SolidColorBrush x:Key="ExecutePrimaryHoverBrush" Color="#115E59" />
+  <SolidColorBrush x:Key="ExecutePrimaryPressedBrush" Color="#134E4A" />
+  <SolidColorBrush x:Key="ExecuteSubtleBgBrush" Color="#F0FDFA" />
+  <SolidColorBrush x:Key="ExecuteSubtleBorderBrush" Color="#99F6E4" />
+  <SolidColorBrush x:Key="ExecuteSubtleTextBrush" Color="#115E59" />
+
+  <!-- Danger / Overwrite Accent -->
+  <SolidColorBrush x:Key="DangerPrimaryBrush" Color="#DC2626" />
+  <SolidColorBrush x:Key="DangerPrimaryHoverBrush" Color="#B91C1C" />
+  <SolidColorBrush x:Key="DangerPrimaryPressedBrush" Color="#991B1B" />
+
+  <!-- Semantic Status Pills & Banners -->
+  <SolidColorBrush x:Key="StatusSuccessBgBrush" Color="#DCFCE7" />
+  <SolidColorBrush x:Key="StatusSuccessBorderBrush" Color="#86EFAC" />
+  <SolidColorBrush x:Key="StatusSuccessTextBrush" Color="#166534" />
+
+  <SolidColorBrush x:Key="StatusWarningBgBrush" Color="#FEF3C7" />
+  <SolidColorBrush x:Key="StatusWarningBorderBrush" Color="#FCD34D" />
+  <SolidColorBrush x:Key="StatusWarningTextBrush" Color="#92400E" />
+
+  <SolidColorBrush x:Key="StatusDangerBgBrush" Color="#FEE2E2" />
+  <SolidColorBrush x:Key="StatusDangerBorderBrush" Color="#FCA5A5" />
+  <SolidColorBrush x:Key="StatusDangerTextBrush" Color="#991B1B" />
+
+  <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#E2E8F0" />
+  <SolidColorBrush x:Key="StatusNeutralBorderBrush" Color="#CBD5E1" />
+  <SolidColorBrush x:Key="StatusNeutralTextBrush" Color="#334155" />
+
+  <!-- Category Badges -->
+  <SolidColorBrush x:Key="BadgeImagesBgBrush" Color="#F3E8FF" />
+  <SolidColorBrush x:Key="BadgeImagesTextBrush" Color="#6B21A8" />
+
+  <SolidColorBrush x:Key="BadgeVideosBgBrush" Color="#FFE4E6" />
+  <SolidColorBrush x:Key="BadgeVideosTextBrush" Color="#9F1239" />
+
+  <SolidColorBrush x:Key="BadgeDocumentsBgBrush" Color="#DBEAFE" />
+  <SolidColorBrush x:Key="BadgeDocumentsTextBrush" Color="#1E40AF" />
+
+  <SolidColorBrush x:Key="BadgeMusicBgBrush" Color="#FCE7F3" />
+  <SolidColorBrush x:Key="BadgeMusicTextBrush" Color="#9D174D" />
+
+  <SolidColorBrush x:Key="BadgeArchivesBgBrush" Color="#FEF3C7" />
+  <SolidColorBrush x:Key="BadgeArchivesTextBrush" Color="#92400E" />
+
+  <SolidColorBrush x:Key="BadgeCodeBgBrush" Color="#D1FAE5" />
+  <SolidColorBrush x:Key="BadgeCodeTextBrush" Color="#065F46" />
+
+  <SolidColorBrush x:Key="BadgeInstallersBgBrush" Color="#FFEDD5" />
+  <SolidColorBrush x:Key="BadgeInstallersTextBrush" Color="#9A3412" />
+
+  <SolidColorBrush x:Key="BadgeOtherBgBrush" Color="#E2E8F0" />
+  <SolidColorBrush x:Key="BadgeOtherTextBrush" Color="#334155" />
+
+  <!-- Drag Overlay -->
+  <SolidColorBrush x:Key="DropOverlayBgBrush" Color="#DFEFF6FF" />
+</ResourceDictionary>

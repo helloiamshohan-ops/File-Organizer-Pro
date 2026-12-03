@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest an improvement or new capability for File Organizer Pro
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User Need or Problem
+      description: What everyday file-organization scenario would this help with?
+      placeholder: "When organizing my Downloads folder, I would like..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Behavior
+      description: How should the feature look and behave safely?
+    validations:
+      required: true
+
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety Considerations
+      description: How does this preserve Preview-first safety and avoid accidental file loss?
+    validations:
+      required: false

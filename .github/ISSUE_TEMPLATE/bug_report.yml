@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a problem or unexpected behavior in File Organizer Pro
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue! Please avoid pasting private file contents or personal paths—replace personal usernames with `<user>` if sharing example paths.
+
+  - type: input
+    id: version
+    attributes:
+      label: App Version
+      description: Version shown in the About screen (for example, 1.0.0)
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows Version
+      description: Your 64-bit Windows version (for example, Windows 11 24H2 or Windows 10 22H2)
+      placeholder: "Windows 11 (x64)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: What steps led to the issue?
+      placeholder: |
+        1. Open File Organizer Pro
+        2. Choose a folder containing...
+        3. Click Preview...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened (including any message shown on screen)?
+    validations:
+      required: true

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Format, Build, Test & Verify Publish (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10 LTS
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore FileOrganizerPro.sln
+
+      - name: Verify code formatting
+        run: dotnet format FileOrganizerPro.sln --verify-no-changes --no-restore
+
+      - name: Build solution (Release)
+        run: dotnet build FileOrganizerPro.sln --configuration Release --no-restore
+
+      - name: Run unit, integration, and UI tests
+        run: dotnet test FileOrganizerPro.sln --configuration Release --no-build --verbosity normal
+
+      - name: Verify self-contained win-x64 publish
+        run: >-
+          dotnet publish src/FileOrganizerPro.App/FileOrganizerPro.App.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          --output artifacts/publish-check
