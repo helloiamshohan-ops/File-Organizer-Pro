@@ -3,6 +3,7 @@ using System.IO.Packaging;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FileOrganizerPro.App;
@@ -148,6 +149,7 @@ public sealed class ViewModelAndUiLayoutTests
                     new OperationJournalService(workspace.AppDataDirectory),
                     new LocalDiagnosticLogger(workspace.AppDataDirectory),
                     new FakeDialogService());
+                vm.InitializeAsync().GetAwaiter().GetResult();
 
                 var window = new MainWindow
                 {
@@ -192,6 +194,7 @@ public sealed class ViewModelAndUiLayoutTests
 
                             Assert.Equal(width, rootLayout.ActualWidth);
                             Assert.Equal(height, rootLayout.ActualHeight);
+                            AssertNoCrushedInteractiveControls(rootLayout, section, width, height);
                         }
                     }
                 }
@@ -229,6 +232,39 @@ public sealed class ViewModelAndUiLayoutTests
         staThread.Join();
 
         capturedException?.Throw();
+    }
+
+    private static void AssertNoCrushedInteractiveControls(
+        DependencyObject current,
+        NavigationSection section,
+        double windowWidth,
+        double windowHeight)
+    {
+        if (current is UIElement ui && ui.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        if (current is TextBox or ComboBox or Button)
+        {
+            var fe = (FrameworkElement)current;
+            if (fe.ActualWidth > 0)
+            {
+                Assert.True(
+                    fe.ActualWidth >= 48 && fe.ActualHeight >= 26,
+                    $"Control {fe.GetType().Name} ('{AutomationProperties.GetName(fe)}') crushed to {fe.ActualWidth:0.#}x{fe.ActualHeight:0.#} in {section} at {windowWidth}x{windowHeight}.");
+            }
+        }
+
+        var count = VisualTreeHelper.GetChildrenCount(current);
+        for (var i = 0; i < count; i++)
+        {
+            AssertNoCrushedInteractiveControls(
+                VisualTreeHelper.GetChild(current, i),
+                section,
+                windowWidth,
+                windowHeight);
+        }
     }
 
     private static int CountLabeledAccessibleElements(DependencyObject root)

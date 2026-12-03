@@ -215,6 +215,7 @@ public sealed class OrganizationExecutor
             {
                 return CreateFailureRecord(
                     item,
+                    options.OperationMode,
                     "OUT_OF_SCOPE",
                     "Blocked because source or destination resolved outside the selected folder.",
                     "Make sure no shortcut or external path manipulation occurred, then preview again.");
@@ -268,6 +269,7 @@ public sealed class OrganizationExecutor
             {
                 return CreateFailureRecord(
                     item,
+                    options.OperationMode,
                     "DESTINATION_IS_FOLDER",
                     "A subfolder with the exact same name as this file exists at the destination.",
                     "Switch collision handling to 'Rename incoming file' or rename the conflicting subfolder.");
@@ -283,6 +285,7 @@ public sealed class OrganizationExecutor
                 {
                     return CreateFailureRecord(
                         item,
+                        options.OperationMode,
                         "DESTINATION_SYMLINK",
                         "Blocked because the existing destination item is a symbolic link.",
                         "Use 'Rename incoming file' or remove the symbolic link manually.");
@@ -365,7 +368,12 @@ public sealed class OrganizationExecutor
         catch (Exception ex)
         {
             var classified = ErrorClassifier.Classify(ex);
-            return CreateFailureRecord(item, classified.Code, classified.FriendlyMessage, classified.RecoveryGuidance);
+            return CreateFailureRecord(
+                item,
+                options.OperationMode,
+                classified.Code,
+                classified.FriendlyMessage,
+                classified.RecoveryGuidance);
         }
     }
 
@@ -391,6 +399,7 @@ public sealed class OrganizationExecutor
 
     private static FileOperationRecord CreateFailureRecord(
         FilePreviewItem item,
+        OperationMode operationMode,
         string errorCode,
         string message,
         string guidance)
@@ -399,6 +408,7 @@ public sealed class OrganizationExecutor
         {
             FileName = item.FileName,
             CategoryName = item.CategoryName,
+            OperationMode = operationMode,
             PlannedAction = item.PlannedAction,
             SourcePath = item.SourceFullPath,
             DestinationPath = item.PlannedDestinationFullPath,
