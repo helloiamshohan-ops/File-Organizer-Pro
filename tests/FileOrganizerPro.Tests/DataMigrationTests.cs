@@ -152,7 +152,7 @@ public sealed class DataMigrationTests
     [Fact]
     public void DeserializeAndMigrateSettings_V3SettingsAlreadyCurrent_NoMigrationNeeded()
     {
-        // Arrange: V3 settings already have schemaVersion 3
+        // Arrange: V3 settings already have schemaVersion 3 with valid rules and profiles
         var v3Json = """
             {
               "schemaVersion": 3,
@@ -165,9 +165,56 @@ public sealed class DataMigrationTests
               "skipHiddenAndSystemFiles": true,
               "recentFolders": [],
               "pinnedFolders": [],
-              "categoryRules": [],
-              "advancedRules": [],
-              "profiles": []
+              "categoryRules": [
+                {
+                  "id": "cat-images",
+                  "categoryName": "Images",
+                  "destinationFolderName": "Images",
+                  "badgeKey": "Images",
+                  "isEnabled": true,
+                  "isFallbackOther": false,
+                  "extensions": [".jpg", ".png"]
+                },
+                {
+                  "id": "cat-other",
+                  "categoryName": "Other",
+                  "destinationFolderName": "Other",
+                  "badgeKey": "Other",
+                  "isEnabled": true,
+                  "isFallbackOther": true,
+                  "extensions": []
+                }
+              ],
+              "advancedRules": [
+                {
+                  "id": "adv-1",
+                  "name": "Images Rule",
+                  "priority": 10,
+                  "isEnabled": true,
+                  "isFallbackRule": false,
+                  "extensions": [".jpg", ".png"],
+                  "categoryName": "Images",
+                  "destinationFolderName": "Images",
+                  "badgeKey": "Images"
+                }
+              ],
+              "profiles": [
+                {
+                  "id": "profile-1",
+                  "name": "Test Profile",
+                  "description": "A test profile",
+                  "isPinned": true,
+                  "sourceFolderPath": "C:\\Test",
+                  "operationMode": "Move",
+                  "collisionPolicy": "Rename",
+                  "includeSubfolders": false,
+                  "detectDuplicates": false,
+                  "organizeUnmatchedToOther": true,
+                  "skipHiddenAndSystemFiles": true,
+                  "autoOrganizeInWatchMode": false,
+                  "rules": []
+                }
+              ]
             }
             """;
 

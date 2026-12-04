@@ -33,7 +33,7 @@ public static class DefaultRulesProvider
                 [
                     ".mp4", ".mkv", ".mov", ".avi", ".wmv",
                     ".webm", ".flv", ".m4v", ".mpeg", ".mpg", ".3gp", ".3g2",
-                    ".ogv", ".ts", ".m2ts", ".mts", ".divx", ".f4v"
+                    ".ogv", ".m2ts", ".mts", ".divx", ".f4v"
                 ]
             },
             new CategoryRule
@@ -142,7 +142,7 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".vhd", ".vhdx", ".vmdk", ".vdi", ".ova", ".ovf",
-                    ".qcow2", ".dmg", ".img"
+                    ".qcow2", ".img"
                 ]
             },
             new CategoryRule
