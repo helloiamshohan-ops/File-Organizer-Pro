@@ -71,3 +71,39 @@
 - **Search & filters:** Filter timeline by event kind, search text, and date range.
 - **Pinned shortcuts:** Pinned profiles and folders render as quick-action cards on Home with one-click organize.
 - **Real counts:** Dashboard tiles show true counts from the journal and activity log, never placeholder or decorative numbers.
+
+---
+
+## V3 — Broad File Support (12 File Families)
+
+V3 expands default organization from 8 to 12 file families, covering common user file types while keeping unknown/extensionless/custom types safely routed to `Other`.
+
+| Family | Badge Key | Representative Extensions |
+| :--- | :--- | :--- |
+| Images | `Images` | `.jpg .jpeg .png .gif .bmp .webp .svg .heic .ico .tiff .raw .cr2 .nef .avif .dng` |
+| Videos | `Videos` | `.mp4 .mkv .mov .avi .wmv .webm .flv .m4v .mpeg .mpg .3gp .ogv .ts .m2ts` |
+| Documents | `Documents` | `.pdf .doc .docx .txt .rtf .odt .xls .xlsx .csv .ppt .pptx .md .epub .tex .log` |
+| Music | `Music` | `.mp3 .wav .flac .aac .ogg .m4a .wma .opus .aiff .alac .mid .midi .kar` |
+| Archives | `Archives` | `.zip .rar .7z .tar .gz .bz2 .xz .tgz .cab .iso .z .arc .arj .lzma .zst` |
+| Code | `Code` | `.cs .js .ts .py .java .cpp .c .h .html .htm .css .json .xml .sql .go .rs .php .rb .kt .swift` |
+| Design & Creative | `Design` | `.psd .ai .indd .xd .fig .sketch .blend .dwg .dxf .stl .fbx .obj .usdz .gltf .glb` |
+| Fonts | `Fonts` | `.ttf .otf .woff .woff2 .eot .sfnt .dfont .ttc .otc .pfa .pfb` |
+| Email & Contacts | `Email` | `.eml .msg .vcf .vcard .ics .ical .ost .pst` |
+| Virtual Machines | `VirtualMachines` | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .dmg .img` |
+| Installers | `Installers` | `.exe .msi .msix .appx .bat .cmd .msp .apk .dmg .deb .rpm .pkg` |
+| Other (fallback) | `Other` | Unknown, extensionless, dotfiles, and custom types without a matching rule |
+
+### New V3 Badge Tokens
+
+| Token | Light Theme | Dark Theme | Used By |
+| :--- | :--- | :--- | :--- |
+| `BadgeDesignBgBrush` / `BadgeDesignTextBrush` | `#EDE9FE` / `#5B21B6` | `#3B0764` / `#E9D5FF` | Design & Creative |
+| `BadgeFontsBgBrush` / `BadgeFontsTextBrush` | `#F0FDF4` / `#14532D` | `#064E3B` / `#A7F3D0` | Fonts |
+| `BadgeEmailBgBrush` / `BadgeEmailTextBrush` | `#FFFBEB` / `#92400E` | `#451A03` / `#FDE68A` | Email & Contacts |
+| `BadgeVirtualMachinesBgBrush` / `BadgeVirtualMachinesTextBrush` | `#F0F9FF` / `#0369A1` | `#172554` / `#BFDBFE` | Virtual Machines |
+
+### Unknown / Extensionless / Custom Types
+
+- Files with no recognized extension, or with an extension not covered by any enabled rule, route to the `Other` family.
+- Dotfiles (`.gitignore`, `.env`) and files with no extension (`README`, `Makefile`) are never silently deleted or skipped — they are classified as `Other` and organized only when the user explicitly opts into organizing unmatched files.
+- Custom rules can be added in Settings & Rules; the rule validator rejects duplicate extensions across enabled categories and unsafe Windows folder names.

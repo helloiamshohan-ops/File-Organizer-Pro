@@ -94,4 +94,114 @@ public sealed class ClassificationAndRulesTests
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.Contains(".pdf", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Theory]
+    [InlineData("artwork.psd", "Design & Creative", "Design & Creative")]
+    [InlineData("brand.ai", "Design & Creative", "Design & Creative")]
+    [InlineData("layout.indd", "Design & Creative", "Design & Creative")]
+    [InlineData("scene.blend", "Design & Creative", "Design & Creative")]
+    [InlineData("model.fbx", "Design & Creative", "Design & Creative")]
+    [InlineData("drawing.dwg", "Design & Creative", "Design & Creative")]
+    [InlineData("mesh.stl", "Design & Creative", "Design & Creative")]
+    [InlineData("font.ttf", "Fonts", "Fonts")]
+    [InlineData("icon.woff2", "Fonts", "Fonts")]
+    [InlineData("letter.otf", "Fonts", "Fonts")]
+    [InlineData("message.eml", "Email & Contacts", "Email & Contacts")]
+    [InlineData("contact.vcf", "Email & Contacts", "Email & Contacts")]
+    [InlineData("event.ics", "Email & Contacts", "Email & Contacts")]
+    [InlineData("windows.vhdx", "Virtual Machines", "Virtual Machines")]
+    [InlineData("disk.vmdk", "Virtual Machines", "Virtual Machines")]
+    [InlineData("apk-installer.apk", "Installers", "Installers")]
+    [InlineData("mac-image.dmg", "Installers", "Installers")]
+    [InlineData("deb-package.deb", "Installers", "Installers")]
+    [InlineData("rpm-package.rpm", "Installers", "Installers")]
+    [InlineData("mac-pkg.pkg", "Installers", "Installers")]
+    public void Classify_NewV3FileFamilies_MapsExpectedCategoryAndDestination(
+        string fileName,
+        string expectedCategory,
+        string expectedFolder)
+    {
+        var rules = DefaultRulesProvider.CreateDefaultRules();
+        var match = FileClassifier.Classify(fileName, rules, organizeUnmatchedToOther: true);
+
+        Assert.NotNull(match);
+        Assert.Equal(expectedCategory, match.CategoryName);
+        Assert.Equal(expectedFolder, match.DestinationFolderName);
+    }
+
+    [Theory]
+    [InlineData("README", "Other", "Other")]
+    [InlineData("Makefile", "Other", "Other")]
+    [InlineData("LICENSE", "Other", "Other")]
+    [InlineData(".gitignore", "Other", "Other")]
+    [InlineData(".env", "Other", "Other")]
+    [InlineData("noextension", "Other", "Other")]
+    public void Classify_ExtensionlessAndHiddenFiles_RouteToOther(
+        string fileName,
+        string expectedCategory,
+        string expectedFolder)
+    {
+        var rules = DefaultRulesProvider.CreateDefaultRules();
+        var match = FileClassifier.Classify(fileName, rules, organizeUnmatchedToOther: true);
+
+        Assert.NotNull(match);
+        Assert.Equal(expectedCategory, match.CategoryName);
+        Assert.Equal(expectedFolder, match.DestinationFolderName);
+    }
+
+    [Theory]
+    [InlineData("PHOTO.JPG", "Images", "Images")]
+    [InlineData("Clip.MP4", "Videos", "Videos")]
+    [InlineData("INVOICE.PDF", "Documents", "Documents")]
+    [InlineData("SONG.FLAC", "Music", "Music")]
+    [InlineData("ARTWORK.PSD", "Design & Creative", "Design & Creative")]
+    [InlineData("FONT.TTF", "Fonts", "Fonts")]
+    [InlineData("MESSAGE.EML", "Email & Contacts", "Email & Contacts")]
+    [InlineData("DISK.VHDX", "Virtual Machines", "Virtual Machines")]
+    public void Classify_Extensions_AreCaseInsensitive(
+        string fileName,
+        string expectedCategory,
+        string expectedFolder)
+    {
+        var rules = DefaultRulesProvider.CreateDefaultRules();
+        var match = FileClassifier.Classify(fileName, rules, organizeUnmatchedToOther: true);
+
+        Assert.NotNull(match);
+        Assert.Equal(expectedCategory, match.CategoryName);
+        Assert.Equal(expectedFolder, match.DestinationFolderName);
+    }
+
+    [Fact]
+    public void Classify_UnknownExtension_WithOtherDisabled_ReturnsNull()
+    {
+        var rules = DefaultRulesProvider.CreateDefaultRules();
+        var match = FileClassifier.Classify("mystery.xyzzy", rules, organizeUnmatchedToOther: false);
+
+        Assert.Null(match);
+    }
+
+    [Fact]
+    public void DefaultRules_HaveNoDuplicateExtensionsAcrossCategories()
+    {
+        var rules = DefaultRulesProvider.CreateDefaultRules();
+        var validation = RuleValidator.ValidateRules(rules);
+
+        Assert.True(validation.IsValid);
+        Assert.Empty(validation.Errors);
+    }
+
+    [Fact]
+    public void DefaultProfiles_UseV3DefaultRules()
+    {
+        var profiles = DefaultRulesProvider.CreateDefaultProfiles();
+
+        var everyday = profiles.First(p => p.Id == "profile-everyday-cleanup");
+        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Design & Creative"));
+        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Fonts"));
+        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Email & Contacts"));
+        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Virtual Machines"));
+
+        var media = profiles.First(p => p.Id == "profile-media-copy");
+        Assert.All(media.Rules, r => Assert.Contains(r.CategoryName, new[] { "Images", "Videos", "Music" }));
+    }
 }

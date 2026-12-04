@@ -84,6 +84,18 @@
   <SolidColorBrush x:Key="BadgeOtherBgBrush" Color="#1E293B" />
   <SolidColorBrush x:Key="BadgeOtherTextBrush" Color="#CBD5E1" />
 
+  <SolidColorBrush x:Key="BadgeDesignBgBrush" Color="#3B0764" />
+  <SolidColorBrush x:Key="BadgeDesignTextBrush" Color="#E9D5FF" />
+
+  <SolidColorBrush x:Key="BadgeFontsBgBrush" Color="#064E3B" />
+  <SolidColorBrush x:Key="BadgeFontsTextBrush" Color="#A7F3D0" />
+
+  <SolidColorBrush x:Key="BadgeEmailBgBrush" Color="#451A03" />
+  <SolidColorBrush x:Key="BadgeEmailTextBrush" Color="#FDE68A" />
+
+  <SolidColorBrush x:Key="BadgeVirtualMachinesBgBrush" Color="#172554" />
+  <SolidColorBrush x:Key="BadgeVirtualMachinesTextBrush" Color="#BFDBFE" />
+
   <!-- Drag Overlay -->
   <SolidColorBrush x:Key="DropOverlayBgBrush" Color="#DF0F172A" />
 </ResourceDictionary>
