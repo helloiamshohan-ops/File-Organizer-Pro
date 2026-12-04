@@ -196,10 +196,10 @@ public sealed class ClassificationAndRulesTests
         var profiles = DefaultRulesProvider.CreateDefaultProfiles();
 
         var everyday = profiles.First(p => p.Id == "profile-everyday-cleanup");
-        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Design & Creative"));
-        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Fonts"));
-        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Email & Contacts"));
-        Assert.True(everyday.Rules.Any(r => r.CategoryName == "Virtual Machines"));
+        Assert.Contains("Design & Creative", everyday.Rules.Select(r => r.CategoryName));
+        Assert.Contains("Fonts", everyday.Rules.Select(r => r.CategoryName));
+        Assert.Contains("Email & Contacts", everyday.Rules.Select(r => r.CategoryName));
+        Assert.Contains("Virtual Machines", everyday.Rules.Select(r => r.CategoryName));
 
         var media = profiles.First(p => p.Id == "profile-media-copy");
         Assert.All(media.Rules, r => Assert.Contains(r.CategoryName, new[] { "Images", "Videos", "Music" }));

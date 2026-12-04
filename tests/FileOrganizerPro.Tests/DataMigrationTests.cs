@@ -146,7 +146,7 @@ public sealed class DataMigrationTests
         Assert.Contains("Other", categoryNames);
         // Profiles regenerated with V3 defaults
         Assert.NotEmpty(settings.Profiles);
-        Assert.True(settings.Profiles.Any(p => p.Rules.Any(r => r.CategoryName == "Design & Creative")));
+        Assert.Contains("Design & Creative", settings.Profiles.SelectMany(p => p.Rules).Select(r => r.CategoryName));
     }
 
     [Fact]
