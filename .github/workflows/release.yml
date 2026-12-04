@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    name: Build, Test, Package & Publish Unsigned Windows x64 Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET 10 LTS
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Determine release version
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $numericVersion = $tag.TrimStart('v')
+          if ($numericVersion -notmatch '^\d+\.\d+\.\d+') {
+            $numericVersion = "1.0.0"
+          }
+          $zipName = "FileOrganizerPro-$tag-win-x64-self-contained-unsigned.zip"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "numeric_version=$numericVersion" >> $env:GITHUB_OUTPUT
+          "zip_name=$zipName" >> $env:GITHUB_OUTPUT
+
+      - name: Restore dependencies
+        run: dotnet restore FileOrganizerPro.sln
+
+      - name: Verify code formatting
+        run: dotnet format FileOrganizerPro.sln --verify-no-changes --no-restore
+
+      - name: Build solution (Release)
+        run: dotnet build FileOrganizerPro.sln --configuration Release --no-restore -p:Version=${{ steps.meta.outputs.numeric_version }}
+
+      - name: Run full test suite
+        run: dotnet test FileOrganizerPro.sln --configuration Release --no-build --verbosity normal
+
+      - name: Publish self-contained 64-bit Windows build (unsigned)
+        shell: pwsh
+        run: |
+          $publishDir = "artifacts/FileOrganizerPro-${{ steps.meta.outputs.tag }}-win-x64"
+          dotnet publish src/FileOrganizerPro.App/FileOrganizerPro.App.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            -p:Version=${{ steps.meta.outputs.numeric_version }} `
+            --output $publishDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item -Path "LICENSE" -Destination (Join-Path $publishDir "LICENSE.txt") -Force
+          Copy-Item -Path "README.md" -Destination (Join-Path $publishDir "README.md") -Force
+
+      - name: Package ZIP archive & generate release notes
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zipName = "${{ steps.meta.outputs.zip_name }}"
+          $publishDir = "artifacts/FileOrganizerPro-$tag-win-x64"
+          $zipPath = "artifacts/$zipName"
+          $checksumPath = "artifacts/$zipName.sha256"
+
+          Compress-Archive -Path "$publishDir/*" -DestinationPath $zipPath -Force
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash
+          Set-Content -Path $checksumPath -Value "$hash  $zipName" -Encoding UTF8
+
+          $template = @'
+          ## File Organizer Pro __TAG__
+
+          Free, open-source, offline 64-bit Windows desktop application for safely previewing, organizing, reporting on, and undoing file organization operations.
+
+          ### Highlights
+          - **Preview-first workflow:** Inspect every planned move or copy, category badge, and destination path before any file is modified.
+          - **Customizable rules:** Configure extension-to-category rules and destination folder names (Images, Videos, Documents, Music, Archives, Code, Installers, Other, or custom categories).
+          - **Safe conflict handling:** Rename incoming files by default, skip conflicts, or require a separate explicit confirmation before replacing existing files.
+          - **Persistent operation journal & safe Undo:** Reverse your most recent reversible move operation safely, with honest reporting on partial outcomes.
+          - **CSV reports & optional SHA-256 duplicate detection:** Export detailed CSV operation reports and highlight exact byte-for-byte duplicates without ever deleting files automatically.
+          - **100% offline & private:** No accounts, subscriptions, telemetry, analytics, or network calls.
+
+          ### Installation & Usage (64-bit Windows 10 / Windows 11)
+          1. Download **`__ZIP__`** attached below.
+          2. Right-click the downloaded ZIP file and choose **Extract All...** to unpack all files into a normal folder (do not run directly from inside the unextracted ZIP preview).
+          3. Open the extracted folder and launch **`FileOrganizerPro.exe`**.
+          4. Choose a folder (or drag and drop one into the window), review the Preview table, confirm on the Review screen, and start organizing when ready.
+
+          ### Important Notice: Unsigned Windows Binaries
+          This open-source release is **unsigned** (no commercial code-signing certificate is used). When launching `FileOrganizerPro.exe` for the first time, **Windows Defender SmartScreen or Windows may show an "Unknown publisher" or "Windows protected your PC" warning**. Only run software from sources you trust; you can also inspect the source code and build the application yourself from this repository using the .NET 10 SDK.
+
+          ### Package Checksum (SHA-256)
+          - `__ZIP__`: `__HASH__`
+
+          Created by Shohan Khan • Licensed under the [MIT License](LICENSE).
+          '@
+
+          $notes = $template.Replace('__TAG__', $tag).Replace('__ZIP__', $zipName).Replace('__HASH__', $hash)
+          Set-Content -Path "artifacts/release-notes.md" -Value $notes -Encoding UTF8
+
+      - name: Create GitHub Release and upload unsigned ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $zipPath = "artifacts/${{ steps.meta.outputs.zip_name }}"
+          $checksumPath = "artifacts/${{ steps.meta.outputs.zip_name }}.sha256"
+          gh release create "${{ steps.meta.outputs.tag }}" "$zipPath" "$checksumPath" `
+            --verify-tag `
+            --title "File Organizer Pro ${{ steps.meta.outputs.tag }}" `
+            --notes-file "artifacts/release-notes.md"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
