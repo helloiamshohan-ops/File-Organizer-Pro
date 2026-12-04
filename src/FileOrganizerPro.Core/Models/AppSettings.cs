@@ -4,7 +4,7 @@ namespace FileOrganizerPro.Core.Models;
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 2;
+    public int SchemaVersion { get; set; } = 3;
 
     public AppTheme Theme { get; set; } = AppTheme.Light;
 

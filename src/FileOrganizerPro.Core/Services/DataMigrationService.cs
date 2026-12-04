@@ -6,7 +6,7 @@ namespace FileOrganizerPro.Core.Services;
 
 public static class DataMigrationService
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -48,6 +48,22 @@ public static class DataMigrationService
             loaded.CategoryRules = DefaultRulesProvider.CreateDefaultRules();
         }
 
+        if (fileSchemaVersion < CurrentSchemaVersion)
+        {
+            // V2 → V3: add any missing V3 default file-family categories while preserving
+            // the user's existing custom categories and extensions.
+            var defaultCategories = DefaultRulesProvider.CreateDefaultRules();
+            foreach (var defaultCat in defaultCategories)
+            {
+                if (!loaded.CategoryRules.Any(c =>
+                        string.Equals(c.CategoryName, defaultCat.CategoryName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    loaded.CategoryRules.Add(defaultCat.Clone());
+                    migrated = true;
+                }
+            }
+        }
+
         if (fileSchemaVersion < CurrentSchemaVersion || !hasAdvancedRulesInJson)
         {
             var priority = 10;
@@ -65,7 +81,9 @@ public static class DataMigrationService
                 profProp.ValueKind == JsonValueKind.Array &&
                 profProp.GetArrayLength() > 0;
 
-            if (!hasProfilesInJson)
+            var needsProfileRegeneration = !hasProfilesInJson || fileSchemaVersion < CurrentSchemaVersion;
+
+            if (needsProfileRegeneration)
             {
                 loaded.Profiles = DefaultRulesProvider.CreateDefaultProfiles();
                 if (loaded.Profiles.Count > 0)
