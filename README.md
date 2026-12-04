@@ -105,7 +105,7 @@ V3 expands default organization from 8 to 12 file families, covering creative, f
 | **Design & Creative** | `.psd .ai .indd .xd .fig .sketch .blend .dwg .dxf .stl .fbx .obj .usdz .gltf .glb` |
 | **Fonts** | `.ttf .otf .woff .woff2 .eot .sfnt .dfont .ttc .otc .pfa .pfb` |
 | **Email & Contacts** | `.eml .msg .vcf .vcard .ics .ical .ost .pst` |
-| **Virtual Machines** | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .dmg .img` |
+| **Virtual Machines** | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .img` |
 | **Installers (expanded)** | `.exe .msi .msix .appx .bat .cmd .msp .apk .dmg .deb .rpm .pkg` |
 
 Existing families (Images, Videos, Documents, Music, Archives, Code) were also expanded with additional extensions (`.avif`, `.dng`, `.ogv`, `.ts`, `.tex`, `.log`, `.kt`, `.swift`, `.zst`, `.br`, and more).

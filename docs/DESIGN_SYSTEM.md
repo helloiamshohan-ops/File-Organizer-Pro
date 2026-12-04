@@ -81,7 +81,7 @@ V3 expands default organization from 8 to 12 file families, covering common user
 | Family | Badge Key | Representative Extensions |
 | :--- | :--- | :--- |
 | Images | `Images` | `.jpg .jpeg .png .gif .bmp .webp .svg .heic .ico .tiff .raw .cr2 .nef .avif .dng` |
-| Videos | `Videos` | `.mp4 .mkv .mov .avi .wmv .webm .flv .m4v .mpeg .mpg .3gp .ogv .ts .m2ts` |
+| Videos | `Videos` | `.mp4 .mkv .mov .avi .wmv .webm .flv .m4v .mpeg .mpg .3gp .ogv .m2ts` |
 | Documents | `Documents` | `.pdf .doc .docx .txt .rtf .odt .xls .xlsx .csv .ppt .pptx .md .epub .tex .log` |
 | Music | `Music` | `.mp3 .wav .flac .aac .ogg .m4a .wma .opus .aiff .alac .mid .midi .kar` |
 | Archives | `Archives` | `.zip .rar .7z .tar .gz .bz2 .xz .tgz .cab .iso .z .arc .arj .lzma .zst` |
@@ -89,7 +89,7 @@ V3 expands default organization from 8 to 12 file families, covering common user
 | Design & Creative | `Design` | `.psd .ai .indd .xd .fig .sketch .blend .dwg .dxf .stl .fbx .obj .usdz .gltf .glb` |
 | Fonts | `Fonts` | `.ttf .otf .woff .woff2 .eot .sfnt .dfont .ttc .otc .pfa .pfb` |
 | Email & Contacts | `Email` | `.eml .msg .vcf .vcard .ics .ical .ost .pst` |
-| Virtual Machines | `VirtualMachines` | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .dmg .img` |
+| Virtual Machines | `VirtualMachines` | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .img` |
 | Installers | `Installers` | `.exe .msi .msix .appx .bat .cmd .msp .apk .dmg .deb .rpm .pkg` |
 | Other (fallback) | `Other` | Unknown, extensionless, dotfiles, and custom types without a matching rule |
 
