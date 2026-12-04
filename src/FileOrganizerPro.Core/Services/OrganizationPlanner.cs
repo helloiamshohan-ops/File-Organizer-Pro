@@ -24,10 +24,31 @@ public sealed class OrganizationPlanner
             throw new InvalidOperationException(folderCheck.ErrorMessage ?? "Invalid source folder.");
         }
 
-        var ruleCheck = RuleValidator.ValidateRules(options.CategoryRules);
-        if (!ruleCheck.IsValid)
+        var advancedRules = options.AdvancedRules ?? [];
+        var categoryRules = options.CategoryRules ?? [];
+
+        if (advancedRules.Count > 0)
         {
-            throw new InvalidOperationException(string.Join(" ", ruleCheck.Errors));
+            var ruleCheck = RuleValidator.ValidateRules(categoryRules);
+            if (!ruleCheck.IsValid)
+            {
+                throw new InvalidOperationException(string.Join(" ", ruleCheck.Errors));
+            }
+
+            var conflictWarnings = RuleConflictAnalyzer.Analyze(advancedRules);
+            var conflictErrors = conflictWarnings.Where(w => w.Severity == RuleConflictSeverity.Error).ToList();
+            if (conflictErrors.Count > 0)
+            {
+                throw new InvalidOperationException(string.Join(" ", conflictErrors.Select(w => w.Issue)));
+            }
+        }
+        else
+        {
+            var ruleCheck = RuleValidator.ValidateRules(categoryRules);
+            if (!ruleCheck.IsValid)
+            {
+                throw new InvalidOperationException(string.Join(" ", ruleCheck.Errors));
+            }
         }
 
         return await Task.Run(async () =>
@@ -37,7 +58,7 @@ public sealed class OrganizationPlanner
             var previewItems = new List<FilePreviewItem>();
             var reservedDestinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            var topLevelDestinationFolders = BuildDestinationFolderSet(normalizedRoot, options.CategoryRules);
+            var topLevelDestinationFolders = BuildDestinationFolderSet(normalizedRoot, categoryRules, advancedRules);
             var excludedDestinationFoldersCount = 0;
 
             var directoriesToScan = new Queue<DirectoryInfo>();
@@ -198,7 +219,6 @@ public sealed class OrganizationPlanner
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    // Symbolic links or locked metadata may throw on Length; handled below.
                     _ = ex;
                 }
 
@@ -212,7 +232,10 @@ public sealed class OrganizationPlanner
                         fileLength,
                         lastWriteUtc,
                         PlannedActionType.SkipProtectedAppFile,
-                        "Protected File Organizer Pro internal file is never moved."));
+                        "Protected File Organizer Pro internal file is never moved.",
+                        ruleExplanation: null,
+                        matchedRuleName: string.Empty,
+                        matchedRuleId: null));
                     continue;
                 }
 
@@ -233,7 +256,10 @@ public sealed class OrganizationPlanner
                         fileLength,
                         lastWriteUtc,
                         PlannedActionType.SkipSymbolicLink,
-                        "Symbolic link skipped to prevent modifying targets outside the selected folder."));
+                        "Symbolic link skipped to prevent modifying targets outside the selected folder.",
+                        ruleExplanation: null,
+                        matchedRuleName: string.Empty,
+                        matchedRuleId: null));
                     continue;
                 }
 
@@ -248,11 +274,25 @@ public sealed class OrganizationPlanner
                         fileLength,
                         lastWriteUtc,
                         PlannedActionType.SkipHiddenOrSystem,
-                        "Hidden or Windows system metadata file skipped."));
+                        "Hidden or Windows system metadata file skipped.",
+                        ruleExplanation: null,
+                        matchedRuleName: string.Empty,
+                        matchedRuleId: null));
                     continue;
                 }
 
-                var match = FileClassifier.Classify(file.Name, options.CategoryRules, options.OrganizeUnmatchedToOther);
+                var match = ClassifyFile(
+                    file.Name,
+                    extension,
+                    fileLength,
+                    lastWriteUtc,
+                    advancedRules,
+                    categoryRules,
+                    options.OrganizeUnmatchedToOther,
+                    out var ruleExplanation,
+                    out var matchedRuleName,
+                    out var matchedRuleId);
+
                 if (match is null)
                 {
                     previewItems.Add(CreateSkippedItem(
@@ -263,7 +303,10 @@ public sealed class OrganizationPlanner
                         fileLength,
                         lastWriteUtc,
                         PlannedActionType.SkipUnmatchedExtension,
-                        "No enabled category matches this extension and 'Other' fallback is turned off."));
+                        ruleExplanation ?? "No enabled category matches this extension and 'Other' fallback is turned off.",
+                        ruleExplanation,
+                        matchedRuleName,
+                        matchedRuleId));
                     continue;
                 }
 
@@ -288,7 +331,10 @@ public sealed class OrganizationPlanner
                         LastModifiedUtc = lastWriteUtc,
                         PlannedAction = PlannedActionType.SkipAlreadyInCategoryFolder,
                         HasCollision = false,
-                        StatusExplanation = "Already inside its target category folder."
+                        StatusExplanation = "Already inside its target category folder.",
+                        MatchedRuleId = matchedRuleId,
+                        MatchedRuleName = matchedRuleName,
+                        RuleExplanation = ruleExplanation ?? string.Empty
                     });
                     continue;
                 }
@@ -310,7 +356,8 @@ public sealed class OrganizationPlanner
                         : PlannedActionType.Copy;
                     explanation = options.OperationMode == OperationMode.Move
                         ? $"Will move into '{match.DestinationFolderName}'."
-                        : $"Will copy into '{match.DestinationFolderName}'.";
+                        : $"Will copy into '{match.DestinationFolderName}'."
+                        + (string.IsNullOrWhiteSpace(ruleExplanation) ? "" : $" ({ruleExplanation})");
                 }
                 else
                 {
@@ -331,7 +378,8 @@ public sealed class OrganizationPlanner
                             plannedAction = options.OperationMode == OperationMode.Move
                                 ? PlannedActionType.RenameAndMove
                                 : PlannedActionType.RenameAndCopy;
-                            explanation = $"A file named '{file.Name}' already exists; will save as '{Path.GetFileName(finalDestFull)}'.";
+                            explanation = $"A file named '{file.Name}' already exists; will save as '{Path.GetFileName(finalDestFull)}'."
+                                + (string.IsNullOrWhiteSpace(ruleExplanation) ? "" : $" ({ruleExplanation})");
                             break;
 
                         case CollisionPolicy.Replace:
@@ -340,7 +388,8 @@ public sealed class OrganizationPlanner
                             plannedAction = options.OperationMode == OperationMode.Move
                                 ? PlannedActionType.ReplaceAndMove
                                 : PlannedActionType.ReplaceAndCopy;
-                            explanation = $"Will overwrite existing '{file.Name}' in '{match.DestinationFolderName}' (requires explicit confirmation).";
+                            explanation = $"Will overwrite existing '{file.Name}' in '{match.DestinationFolderName}' (requires explicit confirmation)."
+                                + (string.IsNullOrWhiteSpace(ruleExplanation) ? "" : $" ({ruleExplanation})");
                             break;
 
                         default:
@@ -367,7 +416,10 @@ public sealed class OrganizationPlanner
                     LastModifiedUtc = lastWriteUtc,
                     PlannedAction = plannedAction,
                     HasCollision = hasCollision,
-                    StatusExplanation = explanation
+                    StatusExplanation = explanation,
+                    MatchedRuleId = matchedRuleId,
+                    MatchedRuleName = matchedRuleName,
+                    RuleExplanation = ruleExplanation ?? string.Empty
                 });
             }
 
@@ -399,6 +451,7 @@ public sealed class OrganizationPlanner
             return new OrganizationPlan
             {
                 SourceFolderPath = normalizedRoot,
+                DestinationRootPath = normalizedRoot,
                 Options = options,
                 Items = previewItems,
                 ScanIssues = issues,
@@ -408,10 +461,76 @@ public sealed class OrganizationPlanner
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    private static HashSet<string> BuildDestinationFolderSet(string normalizedRoot, IReadOnlyList<CategoryRule> rules)
+    private static ClassificationMatch? ClassifyFile(
+        string fileName,
+        string extension,
+        long fileLength,
+        DateTime lastWriteUtc,
+        IReadOnlyList<AdvancedOrganizationRule> advancedRules,
+        IReadOnlyList<CategoryRule> categoryRules,
+        bool organizeUnmatchedToOther,
+        out string? ruleExplanation,
+        out string matchedRuleName,
+        out string? matchedRuleId)
+    {
+        ruleExplanation = null;
+        matchedRuleName = string.Empty;
+        matchedRuleId = null;
+
+        var context = new FileRuleEvaluationContext(
+            fileName,
+            extension,
+            fileLength,
+            lastWriteUtc,
+            string.Empty,
+            DateTime.UtcNow);
+
+        if (advancedRules.Count > 0)
+        {
+            var eval = RuleEngine.Evaluate(context, advancedRules, organizeUnmatchedToOther);
+            if (eval is not null)
+            {
+                ruleExplanation = eval.Explanation;
+                matchedRuleName = eval.CategoryName;
+                matchedRuleId = eval.RuleId;
+                return new ClassificationMatch(
+                    eval.CategoryName,
+                    eval.DestinationFolderName,
+                    eval.BadgeKey,
+                    eval.IsFallbackRule);
+            }
+
+            return null;
+        }
+
+        var categoryMatch = FileClassifier.Classify(fileName, categoryRules, organizeUnmatchedToOther);
+        if (categoryMatch is not null)
+        {
+            matchedRuleName = categoryMatch.CategoryName;
+            ruleExplanation = $"Category rule '{categoryMatch.CategoryName}' matched extension '{extension}'. Returned via legacy CategoryRule path.";
+        }
+
+        return categoryMatch;
+    }
+
+    private static HashSet<string> BuildDestinationFolderSet(
+        string normalizedRoot,
+        IReadOnlyList<CategoryRule> categoryRules,
+        IReadOnlyList<AdvancedOrganizationRule> advancedRules)
     {
         var set = new HashSet<string>(PathSafetyGuard.PathComparer);
-        foreach (var rule in rules)
+
+        foreach (var rule in categoryRules)
+        {
+            if (RuleValidator.ValidateFolderName(rule.DestinationFolderName) is null)
+            {
+                var fullDest = PathSafetyGuard.NormalizeDirectoryPath(
+                    Path.Combine(normalizedRoot, rule.DestinationFolderName.Trim()));
+                set.Add(fullDest);
+            }
+        }
+
+        foreach (var rule in advancedRules)
         {
             if (RuleValidator.ValidateFolderName(rule.DestinationFolderName) is null)
             {
@@ -467,7 +586,10 @@ public sealed class OrganizationPlanner
         long sizeBytes,
         DateTime lastModifiedUtc,
         PlannedActionType action,
-        string explanation)
+        string explanation,
+        string? ruleExplanation,
+        string matchedRuleName,
+        string? matchedRuleId)
     {
         return new FilePreviewItem
         {
@@ -485,7 +607,10 @@ public sealed class OrganizationPlanner
             LastModifiedUtc = lastModifiedUtc,
             PlannedAction = action,
             HasCollision = false,
-            StatusExplanation = explanation
+            StatusExplanation = explanation,
+            MatchedRuleId = matchedRuleId,
+            MatchedRuleName = matchedRuleName,
+            RuleExplanation = ruleExplanation ?? string.Empty
         };
     }
 }

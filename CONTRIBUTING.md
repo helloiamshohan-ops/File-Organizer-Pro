@@ -30,5 +30,17 @@ dotnet test FileOrganizerPro.sln --configuration Release --verbosity normal
 - Never run automated tests against real user folders (`Downloads`, `Desktop`, `Documents`, etc.).
 - Cover success cases, collision handling (`Rename`, `Skip`, `Replace`), partial failures (such as locked files), and safe Undo behavior.
 
+## V2 Contribution Areas
+
+When contributing to V2 features, follow these additional guidelines:
+
+- **Rule Builder:** Never allow ReDoS-vulnerable regex. All wildcard patterns compile with `RegexOptions.NonBacktracking`. Conflict detection must include fix instructions for every diagnostic.
+- **Profiles:** Import must reject executable/script content, cap file size at 2 MB, and force `AutoOrganizeInWatchMode = false`. Never trust profile contents as instructions.
+- **Watch Folders:** Files detected by watchers must go to a review queue by default. Auto-organize is opt-in per profile and limited to non-overwriting operations.
+- **Scheduler:** In-app only. Do not register hidden Windows Task Scheduler tasks. Document why hidden OS registration is avoided.
+- **File Utilities:** Empty-folder cleanup must prefer the Windows Recycle Bin and never permanently delete files without explicit confirmation. Duplicate detection is read-only until user action.
+- **UI:** No placeholder screens, fake buttons, fabricated screenshots, meaningless charts, or developer terminology in user-facing copy.
+
 ## License
+
 By contributing to this repository, you agree that your contributions will be licensed under the [MIT License](LICENSE).

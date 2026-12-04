@@ -7,12 +7,14 @@ namespace FileOrganizerPro.Core.Services;
 
 public sealed class OperationJournalService
 {
-    private const int MaxRetainedEntries = 25;
+    private const int MaxRetainedEntries = 50;
+    private const int MaxRetainedActivities = 250;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() }
     };
 
@@ -35,7 +37,7 @@ public sealed class OperationJournalService
         try
         {
             var doc = await ReadInternalAsync(cancellationToken).ConfigureAwait(false);
-            var healed = false;
+            var changed = DataMigrationService.MigrateJournalDocumentInPlace(doc);
 
             foreach (var entry in doc.Entries.Where(e => e.CompletionState == RunCompletionState.InProgress))
             {
@@ -46,10 +48,10 @@ public sealed class OperationJournalService
                 entry.SummaryMessage = entry.SucceededCount > 0
                     ? $"Interrupted unexpectedly after processing {entry.SucceededCount} file(s). Completed changes were preserved."
                     : "Interrupted unexpectedly before any files were changed.";
-                healed = true;
+                changed = true;
             }
 
-            if (healed)
+            if (changed)
             {
                 await WriteInternalAsync(doc, cancellationToken).ConfigureAwait(false);
             }
@@ -70,6 +72,52 @@ public sealed class OperationJournalService
             .FirstOrDefault();
     }
 
+    public async Task<OperationJournalEntry?> GetEntryByIdAsync(string operationId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(operationId))
+        {
+            return null;
+        }
+
+        var doc = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
+        return doc.Entries.FirstOrDefault(e => string.Equals(e.OperationId, operationId, StringComparison.Ordinal));
+    }
+
+    public async Task<IReadOnlyList<ActivityLogEvent>> GetActivityEventsAsync(CancellationToken cancellationToken = default)
+    {
+        var doc = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
+        return doc.ActivityEvents
+            .OrderByDescending(a => a.TimestampUtc)
+            .ToList();
+    }
+
+    public async Task RecordActivityAsync(ActivityLogEvent activityEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(activityEvent);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var doc = await ReadInternalAsync(cancellationToken).ConfigureAwait(false);
+            DataMigrationService.MigrateJournalDocumentInPlace(doc);
+
+            doc.ActivityEvents.Insert(0, activityEvent);
+            if (doc.ActivityEvents.Count > MaxRetainedActivities)
+            {
+                doc.ActivityEvents = doc.ActivityEvents
+                    .OrderByDescending(a => a.TimestampUtc)
+                    .Take(MaxRetainedActivities)
+                    .ToList();
+            }
+
+            await WriteInternalAsync(doc, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task SaveOrUpdateEntryAsync(
         OperationJournalEntry entry,
         CancellationToken cancellationToken = default)
@@ -80,6 +128,8 @@ public sealed class OperationJournalService
         try
         {
             var doc = await ReadInternalAsync(cancellationToken).ConfigureAwait(false);
+            DataMigrationService.MigrateJournalDocumentInPlace(doc);
+
             var existingIndex = doc.Entries.FindIndex(
                 e => string.Equals(e.OperationId, entry.OperationId, StringComparison.Ordinal));
 

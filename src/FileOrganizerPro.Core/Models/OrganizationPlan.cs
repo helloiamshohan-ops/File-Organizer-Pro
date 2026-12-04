@@ -46,6 +46,12 @@ public sealed class FilePreviewItem
 
     public string? DuplicatePrimaryRelativePath { get; set; }
 
+    public string? MatchedRuleId { get; init; }
+
+    public string MatchedRuleName { get; init; } = string.Empty;
+
+    public string RuleExplanation { get; init; } = string.Empty;
+
     public string StatusExplanation { get; init; } = string.Empty;
 
     public bool WillChangeDisk =>
@@ -70,7 +76,8 @@ public sealed class FilePreviewItem
         PlannedActionType.ReplaceAndCopy => "Replace & copy",
         PlannedActionType.SkipCollision => "Skip (name exists)",
         PlannedActionType.SkipAlreadyInCategoryFolder => "Skip (already organized)",
-        PlannedActionType.SkipUnmatchedExtension => "Skip (unmatched type)",
+        PlannedActionType.SkipUnmatchedExtension => "Skip (no matching rule)",
+        PlannedActionType.SkipFilteredOut => "Skip (outside profile filter)",
         PlannedActionType.SkipSymbolicLink => "Skip (shortcut/link)",
         PlannedActionType.SkipHiddenOrSystem => "Skip (hidden/system)",
         PlannedActionType.SkipProtectedAppFile => "Skip (protected app file)",
@@ -102,6 +109,8 @@ public sealed class OrganizationPlan
     public DateTime CreatedAtUtc { get; init; } = DateTime.UtcNow;
 
     public string SourceFolderPath { get; init; } = string.Empty;
+
+    public string DestinationRootPath { get; init; } = string.Empty;
 
     public ScanOptions Options { get; init; } = new();
 
