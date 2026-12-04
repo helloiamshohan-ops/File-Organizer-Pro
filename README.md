@@ -22,7 +22,7 @@ Messy folders like `Downloads` or `Desktop` quickly fill up with hundreds of loo
 ## Key Features
 
 - **Safe Preview-Only Default:** Selecting or scanning a folder never modifies, moves, or deletes files. Changes only happen after you review the plan and explicitly start organizing.
-- **Configurable Category & Extension Rules:** Out-of-the-box rules sort files into **Images**, **Videos**, **Documents**, **Music**, **Archives**, **Code**, **Installers**, and **Other**. Edit extensions, rename destination folders, toggle categories, or add custom categories in **Settings & Rules**.
+- **Configurable Category & Extension Rules:** Out-of-the-box rules sort files into **12 file families**: **Images**, **Videos**, **Documents**, **Music**, **Archives**, **Code**, **Installers**, **Design & Creative**, **Fonts**, **Email & Contacts**, **Virtual Machines**, and **Other** (fallback for unknown, extensionless, and dotfiles). Edit extensions, rename destination folders, toggle categories, or add custom categories in **Settings & Rules**. Unknown and extensionless files are never silently deleted—they route to **Other** and are organized only when you explicitly choose to organize unmatched files.
 - **Optional Subfolder Scanning:** Recursive subfolder scanning is **off by default**. When turned on, existing destination category folders (such as `Images` or `Documents`) are automatically skipped so previously organized files are never rescanned or nested repeatedly.
 - **Rich Filtering, Search & Sorting:** Filter the preview list by search text, action status, category, file extension, file size, and modified date, and sort by any column.
 - **Move & Copy Modes:** Choose whether to move files into category folders or create organized copies while keeping originals untouched.
@@ -87,6 +87,38 @@ Messy folders like `Downloads` or `Desktop` quickly fill up with hundreds of loo
 - **Multi-size layout verification:** All views are tested at common window sizes for correct layout and readability.
 
 ### Testing
+
+- **Comprehensive xUnit test suite** covering V1→V2→V3 migrations, rule engine and conflicts, profile import/export security, batch safety gates, watch queues and scheduler, bulk rename + undo, duplicate detection, large files, empty-folder cleanup, and integrity hashes.
+- **All tests run in isolated temp directories**—no user data is ever touched during testing.
+- **CI pipeline** (`restore`, `format`, `build`, `test`) runs on every push and pull request.
+
+---
+
+## Version 3.0.0 — New Capabilities (Final Major Release)
+
+### Broad File Support — 12 File Families
+
+V3 expands default organization from 8 to 12 file families, covering creative, font, email, and virtual-machine file types that everyday users commonly accumulate:
+
+| Family | Examples |
+| :--- | :--- |
+| **Design & Creative** | `.psd .ai .indd .xd .fig .sketch .blend .dwg .dxf .stl .fbx .obj .usdz .gltf .glb` |
+| **Fonts** | `.ttf .otf .woff .woff2 .eot .sfnt .dfont .ttc .otc .pfa .pfb` |
+| **Email & Contacts** | `.eml .msg .vcf .vcard .ics .ical .ost .pst` |
+| **Virtual Machines** | `.vhd .vhdx .vmdk .vdi .ova .ovf .qcow2 .dmg .img` |
+| **Installers (expanded)** | `.exe .msi .msix .appx .bat .cmd .msp .apk .dmg .deb .rpm .pkg` |
+
+Existing families (Images, Videos, Documents, Music, Archives, Code) were also expanded with additional extensions (`.avif`, `.dng`, `.ogv`, `.ts`, `.tex`, `.log`, `.kt`, `.swift`, `.zst`, `.br`, and more).
+
+### V2 → V3 Data Migration
+
+- Existing V2 `settings.json` (`schemaVersion: 2`) is automatically migrated to V3 (`schemaVersion: 3`) on first launch.
+- Missing V3 default file-family categories are added to your existing category rules while preserving your custom categories and extensions.
+- Organization profiles are regenerated with V3 defaults including the new categories.
+- Your operation journal is preserved and migrated to the V3 schema.
+- No user settings, profiles, or journal history is lost during migration.
+
+---
 
 - **Comprehensive xUnit test suite** covering V1→V2 migrations, rule engine and conflicts, profile import/export security, batch safety gates, watch queues and scheduler, bulk rename + undo, duplicate detection, large files, empty-folder cleanup, and integrity hashes.
 - **All tests run in isolated temp directories**—no user data is ever touched during testing.
