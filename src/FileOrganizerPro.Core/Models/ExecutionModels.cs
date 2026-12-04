@@ -63,11 +63,17 @@ public sealed class OperationJournalEntry
 {
     public string OperationId { get; set; } = Guid.NewGuid().ToString("N");
 
+    public string OperationKind { get; set; } = "Organize";
+
+    public string? ProfileName { get; set; }
+
     public DateTime StartedAtUtc { get; set; } = DateTime.UtcNow;
 
     public DateTime? CompletedAtUtc { get; set; }
 
     public string SourceFolderPath { get; set; } = string.Empty;
+
+    public string? DestinationRootPath { get; set; }
 
     public OperationMode OperationMode { get; set; }
 
@@ -113,9 +119,11 @@ public sealed class OperationJournalEntry
 
 public sealed class OperationJournalDocument
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
 
     public List<OperationJournalEntry> Entries { get; set; } = [];
+
+    public List<ActivityLogEvent> ActivityEvents { get; set; } = [];
 }
 
 public sealed class UndoEligibility

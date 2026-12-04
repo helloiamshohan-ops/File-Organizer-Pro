@@ -29,6 +29,8 @@ public sealed class ViewModelAndUiLayoutTests
 
         public string? PickFolder(string? initialDirectory = null) => NextPickedFolder;
 
+        public string? PickOpenFile(string? filter = null) => null;
+
         public string? PickSaveCsvPath(string suggestedFileName) => NextCsvSavePath;
 
         public bool Confirm(string title, string message, bool isDestructiveWarning = false) => ConfirmResponse;

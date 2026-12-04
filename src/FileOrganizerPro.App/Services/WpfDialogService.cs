@@ -8,6 +8,25 @@ namespace FileOrganizerPro.App.Services;
 
 public sealed class WpfDialogService : IDialogService
 {
+    public string? PickOpenFile(string? filter = null)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Select a File Organizer Pro profile file",
+            Filter = string.IsNullOrWhiteSpace(filter)
+                ? "Profile files (*.fopprofile.json)|*.fopprofile.json|All files (*.*)|*.*"
+                : filter,
+            Multiselect = false
+        };
+
+        var owner = Application.Current?.MainWindow;
+        var accepted = owner is not null && owner.IsLoaded
+            ? dialog.ShowDialog(owner)
+            : dialog.ShowDialog();
+
+        return accepted == true ? dialog.FileName : null;
+    }
+
     public string? PickFolder(string? initialDirectory = null)
     {
         var dialog = new OpenFolderDialog

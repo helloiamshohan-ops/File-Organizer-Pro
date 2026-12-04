@@ -17,6 +17,12 @@ public sealed class MainViewModel : ObservableObject
     private readonly UndoService _undoService;
     private readonly LocalDiagnosticLogger _logger;
     private readonly IDialogService _dialogService;
+    private readonly ProfileService _profileService;
+    private readonly BatchOrganizationService _batchService;
+    private readonly FolderWatchService _watchService;
+    private readonly InAppScheduleService _scheduleService;
+    private readonly FileUtilitiesService _fileUtilitiesService;
+    private readonly WindowsRecycleBinService _recycleBinService;
 
     private AppSettings _settings = new();
     private NavigationSection _currentSection = NavigationSection.Home;
@@ -36,6 +42,36 @@ public sealed class MainViewModel : ObservableObject
     private bool _isScanning;
     private string _scanStatusMessage = string.Empty;
     private int _scanDiscoveredCount;
+
+    // V2: Profile & Batch
+    private bool _isProfilesViewVisible;
+    private string _newProfileName = string.Empty;
+    private string _newProfileDescription = string.Empty;
+    private string? _profileErrorMessage;
+    private string? _profileSuccessMessage;
+    private bool _isBatchPreviewVisible;
+    private BatchPreviewPlan? _batchPreviewPlan;
+    private string? _batchStatusMessage;
+
+    // V2: Watch & Schedule
+    private bool _isWatchViewVisible;
+    private string? _watchStatusMessage;
+    private bool _isSchedulerEnabled;
+    private int _schedulerIntervalMinutes = 60;
+    private bool _schedulerUseQuietHours = true;
+    private int _schedulerQuietStartHour = 22;
+    private int _schedulerQuietEndHour = 7;
+    private string? _schedulerStatusMessage;
+
+    // V2: File Utilities
+    private bool _isUtilitiesViewVisible;
+    private string? _utilityStatusMessage;
+    private string _utilityBulkRenameFolder = string.Empty;
+    private string _bulkRenamePrefix = string.Empty;
+    private string _bulkRenameSuffix = string.Empty;
+    private string _bulkRenameFindText = string.Empty;
+    private string _bulkRenameReplaceText = string.Empty;
+    private bool _isUtilityBusy;
 
     private OrganizationPlan? _currentPlan;
     private IReadOnlyList<FilePreviewItem> _filteredPreviewItems = [];
@@ -90,10 +126,18 @@ public sealed class MainViewModel : ObservableObject
         _journalService = journalService ?? new OperationJournalService(appDataDir);
         _logger = logger ?? new LocalDiagnosticLogger(appDataDir);
         _dialogService = dialogService ?? new WpfDialogService();
+        _profileService = new ProfileService();
+        _recycleBinService = new WindowsRecycleBinService();
+        _fileUtilitiesService = new FileUtilitiesService(_recycleBinService, _journalService);
 
         _planner = new OrganizationPlanner();
         _executor = new OrganizationExecutor(_journalService, _logger);
         _undoService = new UndoService(_journalService, _logger);
+        _batchService = new BatchOrganizationService(_executor, _planner);
+        _watchService = new FolderWatchService();
+        _scheduleService = new InAppScheduleService(
+            _watchService, _planner, _executor, _journalService,
+            _settings.ScheduleConfig);
 
         NavigateCommand = new RelayCommand(param =>
         {
@@ -186,6 +230,36 @@ public sealed class MainViewModel : ObservableObject
         });
         ResetDefaultRulesCommand = new RelayCommand(ResetRulesToDefaults);
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync);
+
+        // V2: Profile commands
+        CreateProfileCommand = new AsyncRelayCommand(CreateProfileAsync);
+        ExportProfileCommand = new AsyncRelayCommand(param => ExportProfileAsync(param as string));
+        ImportProfileCommand = new AsyncRelayCommand(ImportProfileAsync);
+        DeleteProfileCommand = new AsyncRelayCommand(param => DeleteProfileAsync(param as string));
+        TogglePinProfileCommand = new RelayCommand(param => TogglePinProfile(param as string));
+
+        // V2: Batch commands
+        GenerateBatchPreviewCommand = new AsyncRelayCommand(GenerateBatchPreviewAsync);
+        ExecuteBatchCommand = new AsyncRelayCommand(ExecuteBatchAsync);
+
+        // V2: Watch commands
+        StartWatchingCommand = new AsyncRelayCommand(param => StartWatchingAsync(param as string));
+        StopWatchingCommand = new RelayCommand(param => StopWatching(param as string));
+        PauseWatchingCommand = new RelayCommand(() => _watchService.Pause());
+        ResumeWatchingCommand = new RelayCommand(() => _watchService.Resume());
+        ClearWatchQueueCommand = new RelayCommand(() => _watchService.ClearQueue());
+        RefreshWatchStatusCommand = new RelayCommand(() => OnPropertyChanged(nameof(WatchStatus)));
+
+        // V2: Scheduler commands
+        ToggleSchedulerCommand = new RelayCommand(ToggleScheduler);
+        ApplySchedulerSettingsCommand = new RelayCommand(ApplySchedulerSettings);
+        RunSchedulerNowCommand = new AsyncRelayCommand(RunSchedulerNowAsync);
+
+        // V2: File Utilities commands
+        ScanLargeFilesCommand = new AsyncRelayCommand(ScanLargeFilesAsync);
+        ScanDuplicatesCommand = new AsyncRelayCommand(ScanDuplicatesAsync);
+        CleanEmptyFoldersCommand = new AsyncRelayCommand(CleanEmptyFoldersAsync);
+        ComputeIntegrityCommand = new AsyncRelayCommand(ComputeIntegrityAsync);
     }
 
     public ObservableCollection<string> RecentFolders { get; } = [];
@@ -235,6 +309,36 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand ResetDefaultRulesCommand { get; }
 
     public AsyncRelayCommand SaveSettingsCommand { get; }
+
+    // V2: Profile commands
+    public AsyncRelayCommand CreateProfileCommand { get; }
+    public AsyncRelayCommand ExportProfileCommand { get; }
+    public AsyncRelayCommand ImportProfileCommand { get; }
+    public AsyncRelayCommand DeleteProfileCommand { get; }
+    public RelayCommand TogglePinProfileCommand { get; }
+
+    // V2: Batch commands
+    public AsyncRelayCommand GenerateBatchPreviewCommand { get; }
+    public AsyncRelayCommand ExecuteBatchCommand { get; }
+
+    // V2: Watch commands
+    public AsyncRelayCommand StartWatchingCommand { get; }
+    public RelayCommand StopWatchingCommand { get; }
+    public RelayCommand PauseWatchingCommand { get; }
+    public RelayCommand ResumeWatchingCommand { get; }
+    public RelayCommand ClearWatchQueueCommand { get; }
+    public RelayCommand RefreshWatchStatusCommand { get; }
+
+    // V2: Scheduler commands
+    public RelayCommand ToggleSchedulerCommand { get; }
+    public RelayCommand ApplySchedulerSettingsCommand { get; }
+    public AsyncRelayCommand RunSchedulerNowCommand { get; }
+
+    // V2: File Utilities commands
+    public AsyncRelayCommand ScanLargeFilesCommand { get; }
+    public AsyncRelayCommand ScanDuplicatesCommand { get; }
+    public AsyncRelayCommand CleanEmptyFoldersCommand { get; }
+    public AsyncRelayCommand ComputeIntegrityCommand { get; }
 
     public string AppVersion { get; } =
         Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
@@ -862,6 +966,184 @@ public sealed class MainViewModel : ObservableObject
         private set => SetProperty(ref _settingsSuccessMessage, value);
     }
 
+    // V2: Profile properties
+    public IReadOnlyList<OrganizationProfile> Profiles =>
+        _settings.Profiles?.OrderByDescending(p => p.IsPinned).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList()
+        ?? [];
+
+    public IReadOnlyList<OrganizationProfile> PinnedProfiles =>
+        Profiles.Where(p => p.IsPinned).ToList();
+
+    public bool IsProfilesViewVisible
+    {
+        get => _isProfilesViewVisible;
+        set => SetProperty(ref _isProfilesViewVisible, value);
+    }
+
+    public string NewProfileName
+    {
+        get => _newProfileName;
+        set => SetProperty(ref _newProfileName, value);
+    }
+
+    public string NewProfileDescription
+    {
+        get => _newProfileDescription;
+        set => SetProperty(ref _newProfileDescription, value);
+    }
+
+    public string? ProfileErrorMessage
+    {
+        get => _profileErrorMessage;
+        private set => SetProperty(ref _profileErrorMessage, value);
+    }
+
+    public string? ProfileSuccessMessage
+    {
+        get => _profileSuccessMessage;
+        private set => SetProperty(ref _profileSuccessMessage, value);
+    }
+
+    // V2: Batch properties
+    public bool IsBatchPreviewVisible
+    {
+        get => _isBatchPreviewVisible;
+        set => SetProperty(ref _isBatchPreviewVisible, value);
+    }
+
+    public BatchPreviewPlan? BatchPreviewPlan
+    {
+        get => _batchPreviewPlan;
+        private set
+        {
+            if (SetProperty(ref _batchPreviewPlan, value))
+            {
+                OnPropertyChanged(nameof(CanStartBatch));
+                OnPropertyChanged(nameof(BatchSummaryText));
+            }
+        }
+    }
+
+    public bool CanStartBatch => BatchPreviewPlan?.CanStartBatch == true;
+
+    public string BatchSummaryText => BatchPreviewPlan switch
+    {
+        null => "No batch preview generated yet.",
+        { HasAnySafetyError: true } => $"Blocked: {BatchPreviewPlan.SafetyErrorJobsCount} folder(s) have safety errors.",
+        { TotalActionableFiles: 0 } => "No files ready to organize in selected folders.",
+        _ => $"{BatchPreviewPlan.TotalActionableFiles} file(s) ready across {BatchPreviewPlan.TotalJobsCount} folder(s)."
+    };
+
+    public string? BatchStatusMessage
+    {
+        get => _batchStatusMessage;
+        private set => SetProperty(ref _batchStatusMessage, value);
+    }
+
+    // V2: Watch & Schedule properties
+    public bool IsWatchViewVisible
+    {
+        get => _isWatchViewVisible;
+        set => SetProperty(ref _isWatchViewVisible, value);
+    }
+
+    public WatchServiceStatus WatchStatus => _watchService.GetStatus();
+
+    public IReadOnlyList<WatchedFileQueueItem> WatchQueue => _watchService.Queue;
+
+    public string? WatchStatusMessage
+    {
+        get => _watchStatusMessage;
+        private set => SetProperty(ref _watchStatusMessage, value);
+    }
+
+    public ScheduleStatus ScheduleStatus => _scheduleService.GetStatus();
+
+    public bool IsSchedulerEnabled
+    {
+        get => _isSchedulerEnabled;
+        set
+        {
+            if (SetProperty(ref _isSchedulerEnabled, value))
+            {
+                _settings.ScheduleConfig.IsEnabled = value;
+            }
+        }
+    }
+
+    public int SchedulerIntervalMinutes
+    {
+        get => _schedulerIntervalMinutes;
+        set
+        {
+            if (SetProperty(ref _schedulerIntervalMinutes, value))
+            {
+                _settings.ScheduleConfig.IntervalMinutes = value;
+            }
+        }
+    }
+
+    public bool SchedulerUseQuietHours
+    {
+        get => _schedulerUseQuietHours;
+        set
+        {
+            if (SetProperty(ref _schedulerUseQuietHours, value))
+            {
+                _settings.ScheduleConfig.UseQuietHours = value;
+            }
+        }
+    }
+
+    public int SchedulerQuietStartHour
+    {
+        get => _schedulerQuietStartHour;
+        set
+        {
+            if (SetProperty(ref _schedulerQuietStartHour, value))
+            {
+                _settings.ScheduleConfig.QuietHoursStartHour = value;
+            }
+        }
+    }
+
+    public int SchedulerQuietEndHour
+    {
+        get => _schedulerQuietEndHour;
+        set
+        {
+            if (SetProperty(ref _schedulerQuietEndHour, value))
+            {
+                _settings.ScheduleConfig.QuietHoursEndHour = value;
+            }
+        }
+    }
+
+    public string? SchedulerStatusMessage
+    {
+        get => _schedulerStatusMessage;
+        private set => SetProperty(ref _schedulerStatusMessage, value);
+    }
+
+    // V2: File Utilities properties
+    public bool IsUtilitiesViewVisible
+    {
+        get => _isUtilitiesViewVisible;
+        set => SetProperty(ref _isUtilitiesViewVisible, value);
+    }
+
+    public string? UtilityStatusMessage
+    {
+        get => _utilityStatusMessage;
+        private set => SetProperty(ref _utilityStatusMessage, value);
+    }
+
+    public bool IsUtilityBusy
+    {
+        get => _isUtilityBusy;
+        private set => SetProperty(ref _isUtilityBusy, value);
+    }
+
     public async Task InitializeAsync()
     {
         _settings = await _settingsService.LoadAsync();
@@ -1393,6 +1675,464 @@ public sealed class MainViewModel : ObservableObject
         foreach (var folder in _settings.RecentFolders.Where(Directory.Exists))
         {
             RecentFolders.Add(folder);
+        }
+    }
+
+    // V2: Profile management
+
+    private async Task CreateProfileAsync()
+    {
+        ProfileErrorMessage = null;
+        ProfileSuccessMessage = null;
+
+        if (string.IsNullOrWhiteSpace(NewProfileName))
+        {
+            ProfileErrorMessage = "Please enter a profile name.";
+            return;
+        }
+
+        if (_settings.Profiles.Any(p => string.Equals(p.Name, NewProfileName, StringComparison.OrdinalIgnoreCase)))
+        {
+            ProfileErrorMessage = "A profile with this name already exists.";
+            return;
+        }
+
+        var profile = new OrganizationProfile
+        {
+            Name = NewProfileName,
+            Description = NewProfileDescription,
+            SourceFolderPath = SelectedFolderPath,
+            OperationMode = SelectedOperationMode,
+            CollisionPolicy = SelectedCollisionPolicy,
+            IncludeSubfolders = IncludeSubfolders,
+            DetectDuplicates = DetectDuplicates,
+            OrganizeUnmatchedToOther = _settings.OrganizeUnmatchedToOther,
+            SkipHiddenAndSystemFiles = _settings.SkipHiddenAndSystemFiles,
+            AutoOrganizeInWatchMode = false,
+            Rules = _settings.AdvancedRules.Select(r => r.Clone()).ToList()
+        };
+
+        _settings.Profiles.Add(profile);
+        ProfileSuccessMessage = $"Profile '{NewProfileName}' created.";
+        NewProfileName = string.Empty;
+        NewProfileDescription = string.Empty;
+        OnPropertyChanged(nameof(Profiles));
+        OnPropertyChanged(nameof(PinnedProfiles));
+
+        try
+        {
+            await _settingsService.SaveAsync(_settings);
+        }
+        catch (Exception ex)
+        {
+            ProfileErrorMessage = ex.Message;
+        }
+    }
+
+    private async Task ExportProfileAsync(string? profileId)
+    {
+        ProfileErrorMessage = null;
+        ProfileSuccessMessage = null;
+
+        if (string.IsNullOrWhiteSpace(profileId))
+        {
+            ProfileErrorMessage = "No profile selected for export.";
+            return;
+        }
+
+        var profile = _settings.Profiles.FirstOrDefault(p => p.Id == profileId);
+        if (profile is null)
+        {
+            ProfileErrorMessage = "Profile not found.";
+            return;
+        }
+
+        var suggestedName = $"FOP-Profile-{profile.Name.Replace(' ', '-')}.fopprofile.json";
+        var targetPath = _dialogService.PickSaveCsvPath(suggestedName);
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = _profileService.ExportProfile(profile, targetPath);
+            if (result.IsValid)
+            {
+                ProfileSuccessMessage = $"Profile exported to {targetPath}";
+            }
+            else
+            {
+                ProfileErrorMessage = result.ErrorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            ProfileErrorMessage = ex.Message;
+        }
+    }
+
+    private async Task ImportProfileAsync()
+    {
+        ProfileErrorMessage = null;
+        ProfileSuccessMessage = null;
+
+        var selectedPath = _dialogService.PickOpenFile("Profile files (*.fopprofile.json)|*.fopprofile.json|All files (*.*)|*.*");
+        if (string.IsNullOrWhiteSpace(selectedPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = _profileService.ImportProfile(selectedPath);
+            if (result.IsValid && result.Profile is not null)
+            {
+                _settings.Profiles.Add(result.Profile);
+                ProfileSuccessMessage = $"Profile '{result.Profile.Name}' imported. Auto-organize is off by default.";
+                OnPropertyChanged(nameof(Profiles));
+                OnPropertyChanged(nameof(PinnedProfiles));
+
+                await _settingsService.SaveAsync(_settings);
+            }
+            else
+            {
+                ProfileErrorMessage = result.ErrorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            ProfileErrorMessage = ex.Message;
+        }
+    }
+
+    private async Task DeleteProfileAsync(string? profileId)
+    {
+        ProfileErrorMessage = null;
+        ProfileSuccessMessage = null;
+
+        if (string.IsNullOrWhiteSpace(profileId))
+        {
+            return;
+        }
+
+        var profile = _settings.Profiles.FirstOrDefault(p => p.Id == profileId);
+        if (profile is null)
+        {
+            return;
+        }
+
+        if (!_dialogService.Confirm("Delete Profile", $"Delete the profile '{profile.Name}'?"))
+        {
+            return;
+        }
+
+        _settings.Profiles.Remove(profile);
+        OnPropertyChanged(nameof(Profiles));
+        OnPropertyChanged(nameof(PinnedProfiles));
+
+        try
+        {
+            await _settingsService.SaveAsync(_settings);
+            ProfileSuccessMessage = $"Profile '{profile.Name}' deleted.";
+        }
+        catch (Exception ex)
+        {
+            ProfileErrorMessage = ex.Message;
+        }
+    }
+
+    private void TogglePinProfile(string? profileId)
+    {
+        if (string.IsNullOrWhiteSpace(profileId))
+        {
+            return;
+        }
+
+        var profile = _settings.Profiles.FirstOrDefault(p => p.Id == profileId);
+        if (profile is null)
+        {
+            return;
+        }
+
+        profile.IsPinned = !profile.IsPinned;
+        OnPropertyChanged(nameof(Profiles));
+        OnPropertyChanged(nameof(PinnedProfiles));
+    }
+
+    // V2: Batch
+
+    private async Task GenerateBatchPreviewAsync()
+    {
+        BatchStatusMessage = null;
+
+        var selectedFolders = _settings.RecentFolders.Where(Directory.Exists).ToList();
+        if (selectedFolders.Count == 0)
+        {
+            BatchStatusMessage = "No recent folders available. Organize a folder first to add it to recent folders.";
+            return;
+        }
+
+        var profile = _settings.Profiles.FirstOrDefault() ?? DefaultRulesProvider.CreateDefaultProfiles().First();
+        var plan = await _batchService.BuildBatchPreviewAsync(
+            profile,
+            selectedFolders,
+            protectedAppDataPath: _settingsService.AppDataDirectory);
+
+        BatchPreviewPlan = plan;
+        IsBatchPreviewVisible = true;
+
+        if (plan.HasAnySafetyError)
+        {
+            BatchStatusMessage = $"{plan.SafetyErrorJobsCount} folder(s) have safety errors and are blocked.";
+        }
+        else if (!plan.CanStartBatch)
+        {
+            BatchStatusMessage = "No files are ready to organize in the selected folders.";
+        }
+    }
+
+    private async Task ExecuteBatchAsync()
+    {
+        BatchStatusMessage = null;
+
+        if (BatchPreviewPlan is null || !BatchPreviewPlan.CanStartBatch)
+        {
+            BatchStatusMessage = "Batch cannot start. Resolve safety errors and ensure files are ready.";
+            return;
+        }
+
+        if (BatchPreviewPlan.RequiresExplicitReplaceConfirmation)
+        {
+            if (!_dialogService.Confirm("Confirm Replace",
+                "This batch will replace existing files. This action cannot be undone. Continue?"))
+            {
+                return;
+            }
+        }
+
+        try
+        {
+            var summary = await _batchService.ExecuteBatchAsync(
+                BatchPreviewPlan,
+                explicitReplaceConfirmationGranted: true);
+
+            BatchStatusMessage = summary.OverallSummary;
+        }
+        catch (Exception ex)
+        {
+            BatchStatusMessage = ex.Message;
+        }
+    }
+
+    // V2: Watch & Schedule
+
+    private async Task StartWatchingAsync(string? folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        {
+            WatchStatusMessage = "Select a valid folder to watch.";
+            return;
+        }
+
+        var profile = _settings.Profiles.FirstOrDefault(p => p.AutoOrganizeInWatchMode)
+            ?? _settings.Profiles.FirstOrDefault();
+
+        if (profile is null)
+        {
+            WatchStatusMessage = "No organization profile available for watch folder.";
+            return;
+        }
+
+        var config = new WatchFolderConfig
+        {
+            FolderPath = folderPath,
+            ProfileId = profile.Id,
+            ProfileName = profile.Name,
+            IsActive = true,
+            AutoOrganizeOptIn = profile.AutoOrganizeInWatchMode
+        };
+
+        try
+        {
+            _watchService.StartWatch(config);
+            _settings.WatchConfigs.Add(config);
+            await _settingsService.SaveAsync(_settings);
+            WatchStatusMessage = $"Watching '{Path.GetFileName(folderPath)}'. New files go to the review queue by default.";
+            OnPropertyChanged(nameof(WatchStatus));
+            OnPropertyChanged(nameof(WatchQueue));
+        }
+        catch (Exception ex)
+        {
+            WatchStatusMessage = ex.Message;
+        }
+    }
+
+    private void StopWatching(string? folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath))
+        {
+            return;
+        }
+
+        _watchService.StopWatch(folderPath);
+        _settings.WatchConfigs.RemoveAll(c => string.Equals(c.FolderPath, folderPath, StringComparison.OrdinalIgnoreCase));
+        OnPropertyChanged(nameof(WatchStatus));
+        OnPropertyChanged(nameof(WatchQueue));
+    }
+
+    private void ToggleScheduler()
+    {
+        _settings.ScheduleConfig.IsEnabled = !_settings.ScheduleConfig.IsEnabled;
+        _scheduleService.UpdateConfig(_settings.ScheduleConfig);
+        IsSchedulerEnabled = _settings.ScheduleConfig.IsEnabled;
+        SchedulerStatusMessage = _settings.ScheduleConfig.IsEnabled
+            ? "Scheduler enabled. In-app scheduled checks will run per your interval."
+            : "Scheduler disabled.";
+        OnPropertyChanged(nameof(ScheduleStatus));
+    }
+
+    private void ApplySchedulerSettings()
+    {
+        _settings.ScheduleConfig.IntervalMinutes = SchedulerIntervalMinutes;
+        _settings.ScheduleConfig.UseQuietHours = SchedulerUseQuietHours;
+        _settings.ScheduleConfig.QuietHoursStartHour = SchedulerQuietStartHour;
+        _settings.ScheduleConfig.QuietHoursEndHour = SchedulerQuietEndHour;
+        _scheduleService.UpdateConfig(_settings.ScheduleConfig);
+        OnPropertyChanged(nameof(ScheduleStatus));
+        SchedulerStatusMessage = "Scheduler settings applied.";
+    }
+
+    private async Task RunSchedulerNowAsync()
+    {
+        await _scheduleService.ExecuteScheduledCheckAsync();
+        SchedulerStatusMessage = "Scheduled check completed. Review the Activity timeline for results.";
+        OnPropertyChanged(nameof(ScheduleStatus));
+    }
+
+    // V2: File Utilities
+
+    private async Task ScanLargeFilesAsync()
+    {
+        IsUtilityBusy = true;
+        UtilityStatusMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedFolderPath) || !Directory.Exists(SelectedFolderPath))
+            {
+                UtilityStatusMessage = "Select a folder first.";
+                return;
+            }
+
+            var result = await _fileUtilitiesService.FindLargeFilesAsync(
+                SelectedFolderPath,
+                minSizeBytes: 10_000_000,
+                includeSubfolders: IncludeSubfolders);
+
+            UtilityStatusMessage = $"Found {result.Count} large file(s) totaling {result.FormattedTotalSize}.";
+        }
+        catch (Exception ex)
+        {
+            UtilityStatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsUtilityBusy = false;
+        }
+    }
+
+    private async Task ScanDuplicatesAsync()
+    {
+        IsUtilityBusy = true;
+        UtilityStatusMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedFolderPath) || !Directory.Exists(SelectedFolderPath))
+            {
+                UtilityStatusMessage = "Select a folder first.";
+                return;
+            }
+
+            var result = await _fileUtilitiesService.FindDuplicatesAsync(
+                SelectedFolderPath,
+                includeSubfolders: IncludeSubfolders);
+
+            UtilityStatusMessage = $"Found {result.Groups.Count} duplicate group(s), {result.TotalDuplicateFiles} file(s), {result.FormattedReclaimableSize} reclaimable.";
+        }
+        catch (Exception ex)
+        {
+            UtilityStatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsUtilityBusy = false;
+        }
+    }
+
+    private async Task CleanEmptyFoldersAsync()
+    {
+        IsUtilityBusy = true;
+        UtilityStatusMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedFolderPath) || !Directory.Exists(SelectedFolderPath))
+            {
+                UtilityStatusMessage = "Select a folder first.";
+                return;
+            }
+
+            if (!_dialogService.Confirm("Confirm Empty Folder Cleanup",
+                "This will list and remove empty folders. Folders are sent to the Windows Recycle Bin when available. Continue?"))
+            {
+                return;
+            }
+
+            var result = _fileUtilitiesService.CleanEmptyFolders(
+                SelectedFolderPath,
+                includeSubfolders: IncludeSubfolders,
+                sendToRecycleBin: true);
+
+            UtilityStatusMessage = result.SummaryMessage;
+        }
+        catch (Exception ex)
+        {
+            UtilityStatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsUtilityBusy = false;
+        }
+    }
+
+    private async Task ComputeIntegrityAsync()
+    {
+        IsUtilityBusy = true;
+        UtilityStatusMessage = null;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedFolderPath) || !Directory.Exists(SelectedFolderPath))
+            {
+                UtilityStatusMessage = "Select a folder first.";
+                return;
+            }
+
+            var result = await _fileUtilitiesService.ComputeIntegrityHashesAsync(
+                SelectedFolderPath,
+                includeSubfolders: IncludeSubfolders);
+
+            UtilityStatusMessage = $"Computed SHA-256 hashes for {result.Count} file(s).";
+        }
+        catch (Exception ex)
+        {
+            UtilityStatusMessage = ex.Message;
+        }
+        finally
+        {
+            IsUtilityBusy = false;
         }
     }
 }

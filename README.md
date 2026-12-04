@@ -38,6 +38,62 @@ Messy folders like `Downloads` or `Desktop` quickly fill up with hundreds of loo
 
 ---
 
+## Version 2.0.0 — New Capabilities
+
+### Pillar 1 — Advanced Rule Builder & Conflict Detection
+
+- **Priority-ordered rules:** Every rule has an explicit priority number. Lower numbers run first, so specific rules (e.g. "vacation photos") override general ones (e.g. "all images").
+- **Extended conditions:** Match files by extension, filename wildcard pattern (`*`, `?`), size range (minimum and maximum bytes), modified date (within N days or older than N days), and source subfolder name pattern.
+- **Per-file rule explanation:** Preview shows exactly which rule matched each file and why, with the rule name, priority, and matched conditions.
+- **Conflict detection:** The app detects shadowed rules (a higher-priority rule already matches everything a lower rule would match), contradictory size ranges (minimum greater than maximum), contradictory date ranges, missing conditions, and unsafe folder names. Each finding includes plain-language fix guidance.
+- **Backward-compatible:** All V1 category rules are automatically migrated into prioritized advanced rules during first launch.
+
+### Pillar 2 — Organization Profiles & Batch Jobs
+
+- **Named, saved profiles:** Save a complete organization setup (source folder, destination root, rules, filters, move/copy mode, collision policy) as a named profile. Pin your favorite profiles to the dashboard.
+- **Multi-folder batch preview:** Select multiple folders and preview all planned operations in one combined view, with per-folder results and actionable file counts.
+- **Hard safety gate:** Batch start is blocked if *any* selected folder has unresolved safety errors, overlaps, or missing explicit replace confirmation.
+- **Validated profile export/import:** Profiles export to `.fopprofile.json` (2 MB cap). Import rejects executable/script content, oversized files, and unsafe paths. Imported profiles never enable auto-organize—you must explicitly opt in.
+
+### Pillar 3 — Watch Folders & In-App Scheduler
+
+- **Review queue by default:** Watching a folder places newly detected files into a review queue. Nothing is moved, copied, replaced, or deleted automatically.
+- **Explicit auto-organize opt-in:** Per-watch-folder auto-organization must be explicitly enabled. When enabled, only non-overwriting operations (Rename/Skip) are allowed—never Replace.
+- **Visible active status:** A global banner shows how many folders are being watched, how many files are queued, and whether watching is paused. Pause and resume controls are always available.
+- **In-app scheduler (no hidden OS tasks):** Instead of registering hidden Windows Task Scheduler tasks, File Organizer Pro runs an in-app timer with quiet hours and safe startup behavior. You can see when the next check runs, the last run time, and run checks manually at any time.
+- **No hidden background behavior:** All watch and schedule activity is visible in the Activity timeline. Nothing runs in secret.
+
+### Pillar 4 — File Utilities Workspace
+
+- **Bulk rename with live preview:** See before/after names for every file before executing. Collision detection warns if two files would end up with the same name. Invalid characters and overlong names are flagged.
+- **Large-file finder:** List files above a size threshold, sortable by size, with an "open containing folder" action.
+- **SHA-256 duplicate finder:** Groups byte-identical files by hash, shows reclaimable space, and requires explicit user action before any changes.
+- **Empty-folder cleanup:** Lists only genuinely empty folders. Requires explicit confirmation. Prefers the Windows Recycle Bin. Never permanently deletes files without the Recycle Bin option.
+- **SHA-256 file integrity:** Compute and verify file integrity hashes. Export results to CSV or `.sha256` manifest files.
+
+### Pillar 5 — Dynamic Dashboard & Activity Timeline
+
+- **Real activity timeline:** Scans, completed jobs, failures, undo operations, and utility actions are logged with true counts, timestamps, and search/filter support.
+- **Direct result links:** Click through from any activity entry to its source folder or related CSV report.
+- **Pinned profiles & folders:** Quick-access shortcuts on the Home screen for your most-used organization setups.
+- **Responsive async execution:** All long-running work runs off the UI thread with live progress and safe cancellation.
+
+### UI Quality & Accessibility
+
+- **Light and Dark themes:** Cohesive theme evolution with system-aware defaults and instant switching.
+- **Progressive disclosure:** Advanced options (rule conditions, batch settings, watch configuration) are hidden by default and revealed when needed.
+- **Plain non-developer copy:** Every message uses everyday language. No developer jargon, no placeholder screens, no fake buttons.
+- **Full keyboard & screen-reader support:** All functions are reachable via keyboard, with visible focus rings and screen-reader labels throughout.
+- **Multi-size layout verification:** All views are tested at common window sizes for correct layout and readability.
+
+### Testing
+
+- **Comprehensive xUnit test suite** covering V1→V2 migrations, rule engine and conflicts, profile import/export security, batch safety gates, watch queues and scheduler, bulk rename + undo, duplicate detection, large files, empty-folder cleanup, and integrity hashes.
+- **All tests run in isolated temp directories**—no user data is ever touched during testing.
+- **CI pipeline** (`restore`, `format`, `build`, `test`) runs on every push and pull request.
+
+---
+
 ## Screenshots
 
 > **Screenshots Placeholder:** Real application screenshots captured on Windows 10/11 can be added under `docs/screenshots/` and linked below (for example: `home-light.png`, `preview-table.png`, `review-confirm.png`, `settings-rules-dark.png`). Fabricated mockups are intentionally omitted.

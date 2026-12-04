@@ -30,6 +30,7 @@ public enum PlannedActionType
     SkipCollision,
     SkipAlreadyInCategoryFolder,
     SkipUnmatchedExtension,
+    SkipFilteredOut,
     SkipSymbolicLink,
     SkipHiddenOrSystem,
     SkipProtectedAppFile

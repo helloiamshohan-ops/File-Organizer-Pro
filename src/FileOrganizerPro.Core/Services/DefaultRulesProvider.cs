@@ -111,4 +111,56 @@ public static class DefaultRulesProvider
             }
         ];
     }
+
+    public static List<AdvancedOrganizationRule> CreateDefaultAdvancedRules()
+    {
+        var categoryRules = CreateDefaultRules();
+        var result = new List<AdvancedOrganizationRule>(categoryRules.Count);
+        var priority = 10;
+
+        foreach (var cat in categoryRules)
+        {
+            result.Add(AdvancedOrganizationRule.FromCategoryRule(cat, priority));
+            priority += 10;
+        }
+
+        return result;
+    }
+
+    public static List<OrganizationProfile> CreateDefaultProfiles()
+    {
+        return
+        [
+            new OrganizationProfile
+            {
+                Id = "profile-everyday-cleanup",
+                Name = "Everyday Folder Cleanup",
+                Description = "Sorts loose files into Images, Documents, Videos, Music, Archives, Code, Installers, and Other using safe Rename on conflicts.",
+                IsPinned = true,
+                OperationMode = OperationMode.Move,
+                CollisionPolicy = CollisionPolicy.Rename,
+                IncludeSubfolders = false,
+                DetectDuplicates = false,
+                OrganizeUnmatchedToOther = true,
+                SkipHiddenAndSystemFiles = true,
+                Rules = CreateDefaultAdvancedRules()
+            },
+            new OrganizationProfile
+            {
+                Id = "profile-media-copy",
+                Name = "Media Archive (Copy Only)",
+                Description = "Copies photos, videos, and music into organized category folders while leaving originals untouched.",
+                IsPinned = false,
+                OperationMode = OperationMode.Copy,
+                CollisionPolicy = CollisionPolicy.Rename,
+                IncludeSubfolders = true,
+                DetectDuplicates = true,
+                OrganizeUnmatchedToOther = false,
+                SkipHiddenAndSystemFiles = true,
+                Rules = CreateDefaultAdvancedRules()
+                    .Where(r => r.CategoryName is "Images" or "Videos" or "Music")
+                    .ToList()
+            }
+        ];
+    }
 }

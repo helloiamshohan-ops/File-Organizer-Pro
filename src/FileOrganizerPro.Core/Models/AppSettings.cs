@@ -4,6 +4,8 @@ namespace FileOrganizerPro.Core.Models;
 
 public sealed class AppSettings
 {
+    public int SchemaVersion { get; set; } = 2;
+
     public AppTheme Theme { get; set; } = AppTheme.Light;
 
     public OperationMode DefaultOperationMode { get; set; } = OperationMode.Move;
@@ -20,12 +22,23 @@ public sealed class AppSettings
 
     public List<string> RecentFolders { get; set; } = [];
 
+    public List<string> PinnedFolders { get; set; } = [];
+
     public List<CategoryRule> CategoryRules { get; set; } = DefaultRulesProvider.CreateDefaultRules();
+
+    public List<AdvancedOrganizationRule> AdvancedRules { get; set; } = DefaultRulesProvider.CreateDefaultAdvancedRules();
+
+    public List<OrganizationProfile> Profiles { get; set; } = DefaultRulesProvider.CreateDefaultProfiles();
+
+    public List<WatchFolderConfig> WatchConfigs { get; set; } = [];
+
+    public InAppScheduleConfig ScheduleConfig { get; set; } = new();
 
     public AppSettings Clone()
     {
         return new AppSettings
         {
+            SchemaVersion = SchemaVersion,
             Theme = Theme,
             DefaultOperationMode = DefaultOperationMode,
             DefaultCollisionPolicy = DefaultCollisionPolicy,
@@ -34,7 +47,12 @@ public sealed class AppSettings
             OrganizeUnmatchedToOther = OrganizeUnmatchedToOther,
             SkipHiddenAndSystemFiles = SkipHiddenAndSystemFiles,
             RecentFolders = [.. RecentFolders],
-            CategoryRules = CategoryRules.Select(r => r.Clone()).ToList()
+            PinnedFolders = [.. PinnedFolders],
+            CategoryRules = CategoryRules.Select(r => r.Clone()).ToList(),
+            AdvancedRules = AdvancedRules.Select(r => r.Clone()).ToList(),
+            Profiles = Profiles.Select(p => p.Clone()).ToList(),
+            WatchConfigs = WatchConfigs.Select(w => w.Clone()).ToList(),
+            ScheduleConfig = ScheduleConfig.Clone()
         };
     }
 }

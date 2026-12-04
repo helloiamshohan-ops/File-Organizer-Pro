@@ -7,7 +7,7 @@ namespace FileOrganizerPro.Core.Services;
 
 public sealed class SettingsService
 {
-    private const int MaxRecentFolders = 8;
+    private const int MaxRecentFolders = 10;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -43,36 +43,16 @@ public sealed class SettingsService
 
             try
             {
-                await using var stream = new FileStream(
-                    _settingsFilePath,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.Read);
+                var rawJson = await File.ReadAllTextAsync(_settingsFilePath, Encoding.UTF8, cancellationToken)
+                    .ConfigureAwait(false);
 
-                var loaded = await JsonSerializer.DeserializeAsync<AppSettings>(
-                    stream,
-                    JsonOptions,
-                    cancellationToken).ConfigureAwait(false);
-
-                if (loaded is null)
+                var (settings, wasMigrated) = DataMigrationService.DeserializeAndMigrateSettings(rawJson);
+                if (wasMigrated)
                 {
-                    return new AppSettings();
+                    await WriteInternalAsync(settings, cancellationToken).ConfigureAwait(false);
                 }
 
-                if (loaded.CategoryRules is null ||
-                    loaded.CategoryRules.Count == 0 ||
-                    !RuleValidator.ValidateRules(loaded.CategoryRules).IsValid)
-                {
-                    loaded.CategoryRules = DefaultRulesProvider.CreateDefaultRules();
-                }
-
-                loaded.RecentFolders = (loaded.RecentFolders ?? [])
-                    .Where(f => !string.IsNullOrWhiteSpace(f))
-                    .Distinct(PathSafetyGuard.PathComparer)
-                    .Take(MaxRecentFolders)
-                    .ToList();
-
-                return loaded;
+                return settings;
             }
             catch
             {
@@ -89,38 +69,33 @@ public sealed class SettingsService
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var validation = RuleValidator.ValidateRules(settings.CategoryRules);
-        if (!validation.IsValid)
+        if (settings.AdvancedRules is { Count: > 0 })
         {
-            throw new InvalidOperationException(string.Join(" ", validation.Errors));
+            var conflictErrors = RuleConflictAnalyzer.Analyze(settings.AdvancedRules)
+                .Where(w => w.Severity == RuleConflictSeverity.Error)
+                .Select(w => w.Issue)
+                .ToList();
+
+            if (conflictErrors.Count > 0)
+            {
+                throw new InvalidOperationException(string.Join(" ", conflictErrors));
+            }
         }
+        else
+        {
+            var validation = RuleValidator.ValidateRules(settings.CategoryRules);
+            if (!validation.IsValid)
+            {
+                throw new InvalidOperationException(string.Join(" ", validation.Errors));
+            }
+        }
+
+        settings.SchemaVersion = DataMigrationService.CurrentSchemaVersion;
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            Directory.CreateDirectory(_appDataDirectory);
-            var tempPath = Path.Combine(_appDataDirectory, $"settings.json.{Guid.NewGuid():N}.tmp");
-
-            try
-            {
-                var json = JsonSerializer.Serialize(settings, JsonOptions);
-                await File.WriteAllTextAsync(tempPath, json, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-                File.Move(tempPath, _settingsFilePath, overwrite: true);
-            }
-            finally
-            {
-                if (File.Exists(tempPath))
-                {
-                    try
-                    {
-                        File.Delete(tempPath);
-                    }
-                    catch
-                    {
-                        // Best-effort cleanup.
-                    }
-                }
-            }
+            await WriteInternalAsync(settings, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -144,6 +119,54 @@ public sealed class SettingsService
         if (settings.RecentFolders.Count > MaxRecentFolders)
         {
             settings.RecentFolders.RemoveRange(MaxRecentFolders, settings.RecentFolders.Count - MaxRecentFolders);
+        }
+    }
+
+    public static bool TogglePinnedFolder(AppSettings settings, string folderPath)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (string.IsNullOrWhiteSpace(folderPath))
+        {
+            return false;
+        }
+
+        var normalized = PathSafetyGuard.NormalizeDirectoryPath(folderPath);
+        var removed = settings.PinnedFolders.RemoveAll(
+            existing => string.Equals(existing, normalized, PathSafetyGuard.PathComparison));
+
+        if (removed > 0)
+        {
+            return false;
+        }
+
+        settings.PinnedFolders.Insert(0, normalized);
+        return true;
+    }
+
+    private async Task WriteInternalAsync(AppSettings settings, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(_appDataDirectory);
+        var tempPath = Path.Combine(_appDataDirectory, $"settings.json.{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            var json = JsonSerializer.Serialize(settings, JsonOptions);
+            await File.WriteAllTextAsync(tempPath, json, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
+            File.Move(tempPath, _settingsFilePath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                try
+                {
+                    File.Delete(tempPath);
+                }
+                catch
+                {
+                    // Best-effort cleanup.
+                }
+            }
         }
     }
 }
