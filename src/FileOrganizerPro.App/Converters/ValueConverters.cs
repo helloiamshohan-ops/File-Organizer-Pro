@@ -123,7 +123,8 @@ public sealed class CategoryBadgeBrushConverter : IValueConverter
 
         var normalizedKey = key switch
         {
-            "Images" or "Videos" or "Documents" or "Music" or "Archives" or "Code" or "Installers" => key,
+            "Images" or "Videos" or "Documents" or "Music" or "Archives" or "Code" or "Installers"
+            or "Design" or "Fonts" or "Email" or "VirtualMachines" => key,
             _ => "Other"
         };
 

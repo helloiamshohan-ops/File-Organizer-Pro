@@ -18,7 +18,8 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp",
-                    ".svg", ".heic", ".heif", ".ico", ".tiff", ".tif", ".raw", ".cr2", ".nef"
+                    ".svg", ".heic", ".heif", ".ico", ".tiff", ".tif", ".raw", ".cr2", ".nef",
+                    ".avif", ".jfif", ".jpe", ".exr", ".hdr", ".ppm", ".pgm", ".pbm", ".dng"
                 ]
             },
             new CategoryRule
@@ -31,7 +32,8 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".mp4", ".mkv", ".mov", ".avi", ".wmv",
-                    ".webm", ".flv", ".m4v", ".mpeg", ".mpg", ".3gp"
+                    ".webm", ".flv", ".m4v", ".mpeg", ".mpg", ".3gp", ".3g2",
+                    ".ogv", ".m2ts", ".mts", ".divx", ".f4v"
                 ]
             },
             new CategoryRule
@@ -44,7 +46,8 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".pdf", ".doc", ".docx", ".txt", ".rtf", ".odt",
-                    ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".md", ".epub", ".ods", ".odp"
+                    ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".md", ".epub", ".ods", ".odp",
+                    ".dotx", ".potx", ".xltx", ".xps", ".tex", ".log", ".pages", ".numbers", ".key"
                 ]
             },
             new CategoryRule
@@ -57,7 +60,7 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".mp3", ".wav", ".flac", ".aac", ".ogg",
-                    ".m4a", ".wma", ".opus", ".aiff", ".alac"
+                    ".m4a", ".wma", ".opus", ".aiff", ".alac", ".mid", ".midi", ".kar"
                 ]
             },
             new CategoryRule
@@ -70,7 +73,8 @@ public static class DefaultRulesProvider
                 Extensions =
                 [
                     ".zip", ".rar", ".7z", ".tar", ".gz",
-                    ".bz2", ".xz", ".tgz", ".cab", ".iso"
+                    ".bz2", ".xz", ".tgz", ".cab", ".iso", ".z", ".arc",
+                    ".arj", ".lzh", ".lzma", ".br", ".zst", ".dz"
                 ]
             },
             new CategoryRule
@@ -84,7 +88,61 @@ public static class DefaultRulesProvider
                 [
                     ".cs", ".js", ".ts", ".tsx", ".jsx", ".py", ".java",
                     ".cpp", ".c", ".h", ".hpp", ".html", ".htm", ".css", ".scss",
-                    ".json", ".xml", ".yaml", ".yml", ".sql", ".ps1", ".sh", ".go", ".rs", ".php", ".rb"
+                    ".json", ".xml", ".yaml", ".yml", ".sql", ".ps1", ".sh", ".go", ".rs", ".php", ".rb",
+                    ".kt", ".swift", ".r", ".m", ".pl", ".lua", ".vim", ".toml", ".ini", ".cfg", ".dockerfile", ".mdx"
+                ]
+            },
+            new CategoryRule
+            {
+                Id = "cat-design",
+                CategoryName = "Design & Creative",
+                DestinationFolderName = "Design & Creative",
+                BadgeKey = "Design",
+                IsEnabled = true,
+                Extensions =
+                [
+                    ".psd", ".psb", ".ai", ".indd", ".xd", ".fig", ".sketch", ".ora", ".kra",
+                    ".ae", ".aep", ".prproj", ".blend", ".3ds", ".c4d",
+                    ".dwg", ".dxf", ".stl", ".fbx", ".obj", ".usdz", ".gltf", ".glb", ".dae",
+                    ".spp", ".sbs", ".sbsar"
+                ]
+            },
+            new CategoryRule
+            {
+                Id = "cat-fonts",
+                CategoryName = "Fonts",
+                DestinationFolderName = "Fonts",
+                BadgeKey = "Fonts",
+                IsEnabled = true,
+                Extensions =
+                [
+                    ".ttf", ".otf", ".woff", ".woff2", ".eot", ".sfnt",
+                    ".dfont", ".ttc", ".otc", ".pfa", ".pfb"
+                ]
+            },
+            new CategoryRule
+            {
+                Id = "cat-email",
+                CategoryName = "Email & Contacts",
+                DestinationFolderName = "Email & Contacts",
+                BadgeKey = "Email",
+                IsEnabled = true,
+                Extensions =
+                [
+                    ".eml", ".msg", ".vcf", ".vcard", ".ics", ".ical", ".ost", ".pst"
+                ]
+            },
+            new CategoryRule
+            {
+                Id = "cat-virtual-machines",
+                CategoryName = "Virtual Machines",
+                DestinationFolderName = "Virtual Machines",
+                BadgeKey = "VirtualMachines",
+                IsEnabled = true,
+                Extensions =
+                [
+                    ".vhd", ".vhdx", ".vmdk", ".vdi", ".ova", ".ovf",
+                    ".qcow2", ".img"
                 ]
             },
             new CategoryRule
@@ -96,7 +154,8 @@ public static class DefaultRulesProvider
                 IsEnabled = true,
                 Extensions =
                 [
-                    ".exe", ".msi", ".msix", ".appx", ".bat", ".cmd", ".msp"
+                    ".exe", ".msi", ".msix", ".appx", ".bat", ".cmd", ".msp",
+                    ".apk", ".dmg", ".deb", ".rpm", ".pkg"
                 ]
             },
             new CategoryRule
@@ -135,7 +194,7 @@ public static class DefaultRulesProvider
             {
                 Id = "profile-everyday-cleanup",
                 Name = "Everyday Folder Cleanup",
-                Description = "Sorts loose files into Images, Documents, Videos, Music, Archives, Code, Installers, and Other using safe Rename on conflicts.",
+                Description = "Sorts loose files into Images, Videos, Documents, Music, Archives, Code, Design & Creative, Fonts, Email & Contacts, Virtual Machines, Installers, and Other using safe Rename on conflicts.",
                 IsPinned = true,
                 OperationMode = OperationMode.Move,
                 CollisionPolicy = CollisionPolicy.Rename,

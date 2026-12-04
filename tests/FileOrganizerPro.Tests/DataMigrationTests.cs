@@ -59,9 +59,9 @@ public sealed class DataMigrationTests
     }
 
     [Fact]
-    public void DeserializeAndMigrateSettings_V2SettingsAlreadyCurrent_NoMigrationNeeded()
+    public void DeserializeAndMigrateSettings_V2Settings_MigratesToV3()
     {
-        // Arrange: V2 settings already have schemaVersion 2 and advancedRules
+        // Arrange: V2 settings have schemaVersion 2 and V2 categories (no Design, Fonts, Email, VirtualMachines)
         var v2Json = """
             {
               "schemaVersion": 2,
@@ -74,7 +74,26 @@ public sealed class DataMigrationTests
               "skipHiddenAndSystemFiles": true,
               "recentFolders": [],
               "pinnedFolders": [],
-              "categoryRules": [],
+              "categoryRules": [
+                {
+                  "id": "cat-images",
+                  "categoryName": "Images",
+                  "destinationFolderName": "Images",
+                  "badgeKey": "Images",
+                  "isEnabled": true,
+                  "isFallbackOther": false,
+                  "extensions": [".jpg", ".png"]
+                },
+                {
+                  "id": "cat-other",
+                  "categoryName": "Other",
+                  "destinationFolderName": "Other",
+                  "badgeKey": "Other",
+                  "isEnabled": true,
+                  "isFallbackOther": true,
+                  "extensions": []
+                }
+              ],
               "advancedRules": [
                 {
                   "id": "adv-1",
@@ -112,11 +131,100 @@ public sealed class DataMigrationTests
         var (settings, wasMigrated) = DataMigrationService.DeserializeAndMigrateSettings(v2Json);
 
         // Assert
-        Assert.False(wasMigrated, "V2 settings should not need migration");
-        Assert.Equal(2, settings.SchemaVersion);
+        Assert.True(wasMigrated, "V2 settings should be migrated to V3");
+        Assert.Equal(DataMigrationService.CurrentSchemaVersion, settings.SchemaVersion);
+        Assert.Equal(3, settings.SchemaVersion);
         Assert.Equal(AppTheme.Dark, settings.Theme);
-        Assert.Single(settings.AdvancedRules);
-        Assert.Single(settings.Profiles);
+        // V3 default rules should be present (new categories added)
+        var categoryNames = settings.CategoryRules.Select(c => c.CategoryName).ToHashSet();
+        Assert.Contains("Design & Creative", categoryNames);
+        Assert.Contains("Fonts", categoryNames);
+        Assert.Contains("Email & Contacts", categoryNames);
+        Assert.Contains("Virtual Machines", categoryNames);
+        // Existing V2 categories preserved
+        Assert.Contains("Images", categoryNames);
+        Assert.Contains("Other", categoryNames);
+        // Profiles regenerated with V3 defaults
+        Assert.NotEmpty(settings.Profiles);
+        Assert.Contains("Design & Creative", settings.Profiles.SelectMany(p => p.Rules).Select(r => r.CategoryName));
+    }
+
+    [Fact]
+    public void DeserializeAndMigrateSettings_V3SettingsAlreadyCurrent_NoMigrationNeeded()
+    {
+        // Arrange: V3 settings already have schemaVersion 3 with valid rules and profiles
+        var v3Json = """
+            {
+              "schemaVersion": 3,
+              "theme": "Light",
+              "defaultOperationMode": "Move",
+              "defaultCollisionPolicy": "Rename",
+              "includeSubfoldersByDefault": false,
+              "detectDuplicatesByDefault": false,
+              "organizeUnmatchedToOther": true,
+              "skipHiddenAndSystemFiles": true,
+              "recentFolders": [],
+              "pinnedFolders": [],
+              "categoryRules": [
+                {
+                  "id": "cat-images",
+                  "categoryName": "Images",
+                  "destinationFolderName": "Images",
+                  "badgeKey": "Images",
+                  "isEnabled": true,
+                  "isFallbackOther": false,
+                  "extensions": [".jpg", ".png"]
+                },
+                {
+                  "id": "cat-other",
+                  "categoryName": "Other",
+                  "destinationFolderName": "Other",
+                  "badgeKey": "Other",
+                  "isEnabled": true,
+                  "isFallbackOther": true,
+                  "extensions": []
+                }
+              ],
+              "advancedRules": [
+                {
+                  "id": "adv-1",
+                  "name": "Images Rule",
+                  "priority": 10,
+                  "isEnabled": true,
+                  "isFallbackRule": false,
+                  "extensions": [".jpg", ".png"],
+                  "categoryName": "Images",
+                  "destinationFolderName": "Images",
+                  "badgeKey": "Images"
+                }
+              ],
+              "profiles": [
+                {
+                  "id": "profile-1",
+                  "name": "Test Profile",
+                  "description": "A test profile",
+                  "isPinned": true,
+                  "sourceFolderPath": "C:\\Test",
+                  "operationMode": "Move",
+                  "collisionPolicy": "Rename",
+                  "includeSubfolders": false,
+                  "detectDuplicates": false,
+                  "organizeUnmatchedToOther": true,
+                  "skipHiddenAndSystemFiles": true,
+                  "autoOrganizeInWatchMode": false,
+                  "rules": []
+                }
+              ]
+            }
+            """;
+
+        // Act
+        var (settings, wasMigrated) = DataMigrationService.DeserializeAndMigrateSettings(v3Json);
+
+        // Assert
+        Assert.False(wasMigrated, "V3 settings should not need migration");
+        Assert.Equal(DataMigrationService.CurrentSchemaVersion, settings.SchemaVersion);
+        Assert.Equal(3, settings.SchemaVersion);
     }
 
     [Fact]
@@ -181,12 +289,45 @@ public sealed class DataMigrationTests
     }
 
     [Fact]
-    public void MigrateJournalDocumentInPlace_V2Journal_NoChanges()
+    public void MigrateJournalDocumentInPlace_V2Journal_MigratesToV3()
     {
-        // Arrange: V2 journal already migrated
+        // Arrange: V2 journal with schemaVersion 2
         var doc = new OperationJournalDocument
         {
             SchemaVersion = 2,
+            Entries =
+            [
+                new OperationJournalEntry
+                {
+                    OperationId = "op-001",
+                    OperationKind = "Organize",
+                    StartedAtUtc = DateTime.UtcNow.AddDays(-2),
+                    CompletedAtUtc = DateTime.UtcNow.AddDays(-1),
+                    SourceFolderPath = "C:\\Users\\Test\\Downloads",
+                    OperationMode = OperationMode.Move,
+                    CompletionState = RunCompletionState.Completed,
+                    SummaryMessage = "Successfully organized all 5 files.",
+                }
+            ],
+            ActivityEvents = []
+        };
+
+        // Act
+        var changed = DataMigrationService.MigrateJournalDocumentInPlace(doc);
+
+        // Assert
+        Assert.True(changed);
+        Assert.Equal(DataMigrationService.CurrentSchemaVersion, doc.SchemaVersion);
+        Assert.Equal(3, doc.SchemaVersion);
+    }
+
+    [Fact]
+    public void MigrateJournalDocumentInPlace_V3Journal_NoChanges()
+    {
+        // Arrange: V3 journal already migrated
+        var doc = new OperationJournalDocument
+        {
+            SchemaVersion = 3,
             Entries = [],
             ActivityEvents = []
         };
@@ -196,7 +337,7 @@ public sealed class DataMigrationTests
 
         // Assert
         Assert.False(changed);
-        Assert.Equal(2, doc.SchemaVersion);
+        Assert.Equal(3, doc.SchemaVersion);
     }
 
     [Fact]
