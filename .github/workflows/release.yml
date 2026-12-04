@@ -66,14 +66,19 @@ jobs:
       - name: Package ZIP archive & generate release notes
         shell: pwsh
         run: |
-          $publishDir = "artifacts/FileOrganizerPro-${{ steps.meta.outputs.tag }}-win-x64"
-          $zipPath = "artifacts/${{ steps.meta.outputs.zip_name }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zipName = "${{ steps.meta.outputs.zip_name }}"
+          $publishDir = "artifacts/FileOrganizerPro-$tag-win-x64"
+          $zipPath = "artifacts/$zipName"
+          $checksumPath = "artifacts/$zipName.sha256"
+
           Compress-Archive -Path "$publishDir/*" -DestinationPath $zipPath -Force
 
           $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash
+          Set-Content -Path $checksumPath -Value "$hash  $zipName" -Encoding UTF8
 
-          $notes = @"
-          ## File Organizer Pro ${{ steps.meta.outputs.tag }}
+          $template = @'
+          ## File Organizer Pro __TAG__
 
           Free, open-source, offline 64-bit Windows desktop application for safely previewing, organizing, reporting on, and undoing file organization operations.
 
@@ -86,7 +91,7 @@ jobs:
           - **100% offline & private:** No accounts, subscriptions, telemetry, analytics, or network calls.
 
           ### Installation & Usage (64-bit Windows 10 / Windows 11)
-          1. Download **`${{ steps.meta.outputs.zip_name }}`** attached below.
+          1. Download **`__ZIP__`** attached below.
           2. Right-click the downloaded ZIP file and choose **Extract All...** to unpack all files into a normal folder (do not run directly from inside the unextracted ZIP preview).
           3. Open the extracted folder and launch **`FileOrganizerPro.exe`**.
           4. Choose a folder (or drag and drop one into the window), review the Preview table, confirm on the Review screen, and start organizing when ready.
@@ -95,11 +100,12 @@ jobs:
           This open-source release is **unsigned** (no commercial code-signing certificate is used). When launching `FileOrganizerPro.exe` for the first time, **Windows Defender SmartScreen or Windows may show an "Unknown publisher" or "Windows protected your PC" warning**. Only run software from sources you trust; you can also inspect the source code and build the application yourself from this repository using the .NET 10 SDK.
 
           ### Package Checksum (SHA-256)
-          - `${{ steps.meta.outputs.zip_name }}`: ``$hash``
+          - `__ZIP__`: `__HASH__`
 
           Created by Shohan Khan • Licensed under the [MIT License](LICENSE).
-          "@
+          '@
 
+          $notes = $template.Replace('__TAG__', $tag).Replace('__ZIP__', $zipName).Replace('__HASH__', $hash)
           Set-Content -Path "artifacts/release-notes.md" -Value $notes -Encoding UTF8
 
       - name: Create GitHub Release and upload unsigned ZIP
@@ -108,7 +114,9 @@ jobs:
         shell: pwsh
         run: |
           $zipPath = "artifacts/${{ steps.meta.outputs.zip_name }}"
-          gh release create "${{ steps.meta.outputs.tag }}" "$zipPath" `
+          $checksumPath = "artifacts/${{ steps.meta.outputs.zip_name }}.sha256"
+          gh release create "${{ steps.meta.outputs.tag }}" "$zipPath" "$checksumPath" `
+            --verify-tag `
             --title "File Organizer Pro ${{ steps.meta.outputs.tag }}" `
             --notes-file "artifacts/release-notes.md"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
