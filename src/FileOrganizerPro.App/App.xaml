@@ -18,6 +18,7 @@
       <conv:EnumToVisibilityConverter x:Key="EnumToVis" />
       <conv:CategoryBadgeBrushConverter x:Key="CategoryBadgeBrush" />
       <conv:OutcomeBadgeBrushConverter x:Key="OutcomeBadgeBrush" />
+      <conv:EqualityConverter x:Key="Equality" />
     </ResourceDictionary>
   </Application.Resources>
 </Application>

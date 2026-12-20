@@ -33,10 +33,24 @@ Messy folders like `Downloads` or `Desktop` quickly fill up with hundreds of loo
 - **Persistent Operation Journal & Safe Undo:** Records operations locally in a crash-safe journal so you can safely reverse your most recent reversible move operation—with honest item-by-item reporting for partial undo outcomes.
 - **Optional Exact Duplicate Detection (SHA-256):** Computes SHA-256 checksums to highlight byte-for-byte duplicate groups in Preview. **Detection only—never deletes duplicates automatically.**
 - **Exportable CSV Reports:** Export per-file operation reports (protected against spreadsheet formula injection) to open in Excel or any spreadsheet viewer.
-- **Modern Windows Interface:** Custom Light and Dark themes, keyboard navigation (`Ctrl+O` to choose folder, `F5` to refresh preview), visible focus rings, screen-reader labels, and responsive window resizing.
+- **Modern Responsive Windows Interface:** Premium Light and Dark themes, keyboard navigation (`Ctrl+O` to choose folder, `F5` to refresh preview, `Ctrl+1`–`Ctrl+6` to switch sections), visible focus rings, screen-reader labels, a compact icon sidebar in small windows, and a full dashboard with insight rail in fullscreen/ultrawide windows.
+- **Windows Installer, Tray & Startup:** Install per-user without administrator rights, optionally start with Windows, close to the system tray, and control automation from the tray menu. Only one copy runs at a time.
+- **Scheduled Auto-Organize:** Select one or multiple folders and an interval. In auto-organize mode File Organizer Pro periodically moves files into category folders, never overwrites existing files, leaves recently modified files alone, supports quiet hours, records every run in the journal, and can notify you from the tray.
+- **Power Tools Workspace:** Bulk rename with preview and Undo, large-file finder, exact SHA-256 duplicate finder, empty-folder cleanup, integrity hashes, profiles, batch preview, watch queue, and activity timeline — all reachable from the main window.
 - **100% Free, Offline & Private:** Zero paid tiers, subscriptions, trials, ads, accounts, telemetry, or network calls.
 
 ---
+
+## Version 3.1.0 — Responsive Premium UI, Installer, Tray & Automation
+
+- **Truly responsive fullscreen layout:** The dashboard stretches across the window instead of stopping at a fixed content width. Wide and ultrawide windows gain an insight rail with automation status, statistics, recent activity, and pinned profiles; compact windows switch to an icon-only sidebar.
+- **Premium visual refresh:** Gradient hero, glass status panel, larger rounded cards, clearer stepper pills, modern tabs, stronger typography, and refined Light/Dark themes.
+- **Installable Windows app:** Release builds include `FileOrganizerPro-Setup-vX.Y.Z-win-x64.exe` (per-user Inno Setup installer) plus a portable ZIP. The installer can create Start Menu/desktop shortcuts and optionally register Windows startup.
+- **System tray residency:** Closing the window can minimize to the tray. Double-click to reopen; right-click to organize now, pause/resume automation, or exit.
+- **Start with Windows:** Optional per-user startup registration launches the app minimized in the tray.
+- **Multi-folder scheduled auto-organize:** Add Downloads, Desktop, Documents, the current folder, any picked folder, or drag several folders onto the window. Choose the interval, quiet hours, conflict policy (Rename or Skip only), subfolder handling, and minimum file age.
+- **Power Tools are now first-class UI:** Bulk Rename, Large Files, Duplicates, Empty Folders, Integrity, Profiles & Batch, Watch Queue, and Activity Timeline are available from the sidebar.
+- **Cleaner About page:** The About page now focuses only on the software and its developer, Shohan Khan.
 
 ## Version 2.0.0 — New Capabilities
 
@@ -151,15 +165,14 @@ Existing families (Images, Videos, Documents, Music, Archives, Code) were also e
 ## Download & Installation (Release Builds)
 
 1. Open the repository's **Releases** page on GitHub.
-2. Download the latest `FileOrganizerPro-vX.Y.Z-win-x64-self-contained-unsigned.zip` archive.
-3. Right-click the downloaded `.zip` file in File Explorer, select **Extract All...**, and extract all files into a regular folder (for example, `C:\Tools\FileOrganizerPro`).
-4. Open the extracted folder and double-click **`FileOrganizerPro.exe`**.
+2. Download **`FileOrganizerPro-Setup-vX.Y.Z-win-x64.exe`**.
+3. Run the installer. It installs for your Windows user account, so administrator rights are not required.
+4. Choose whether to create a desktop shortcut and whether File Organizer Pro should start with Windows in the system tray.
+5. Launch File Organizer Pro from the Start menu, desktop, or system tray.
 
-### Important Notice: Unsigned Windows Binaries
+A portable self-contained ZIP is also provided for users who prefer not to install. Extract it to a regular folder and run `FileOrganizerPro.exe`.
 
-Release binaries published in this open-source repository are **unsigned**—they are not signed with a paid code-signing certificate.
-
-Because the application is unsigned, **Windows or Windows Defender SmartScreen may display an "Unknown publisher" or "Windows protected your PC" warning** when you first open `FileOrganizerPro.exe`. Only run executables downloaded from sources you trust, or inspect the source code in this repository and build the app locally yourself using the instructions below.
+Windows may ask you to confirm before running a newly downloaded installer. Only run software from sources you trust, or inspect the source code in this repository and build the app locally yourself.
 
 ---
 
@@ -224,6 +237,9 @@ dotnet test FileOrganizerPro.sln --configuration Release --verbosity normal
 
 # Launch the desktop application
 dotnet run --project src/FileOrganizerPro.App/FileOrganizerPro.App.csproj
+
+# Build the Windows installer (requires Inno Setup 6)
+.\scripts\build-installer.ps1 -Version 3.1.0
 
 # Publish a self-contained 64-bit Windows build locally
 dotnet publish src/FileOrganizerPro.App/FileOrganizerPro.App.csproj `

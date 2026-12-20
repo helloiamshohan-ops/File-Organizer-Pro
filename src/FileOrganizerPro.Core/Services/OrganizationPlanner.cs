@@ -281,6 +281,24 @@ public sealed class OrganizationPlanner
                     continue;
                 }
 
+                var filterExplanation = GetFilterSkipExplanation(options, fileLength, lastWriteUtc);
+                if (filterExplanation is not null)
+                {
+                    previewItems.Add(CreateSkippedItem(
+                        file.Name,
+                        extension,
+                        sourceFullPath,
+                        relativeSource,
+                        fileLength,
+                        lastWriteUtc,
+                        PlannedActionType.SkipFilteredOut,
+                        filterExplanation,
+                        ruleExplanation: filterExplanation,
+                        matchedRuleName: string.Empty,
+                        matchedRuleId: null));
+                    continue;
+                }
+
                 var match = ClassifyFile(
                     file.Name,
                     extension,
@@ -459,6 +477,36 @@ public sealed class OrganizationPlanner
                 ExcludedDestinationFoldersCount = excludedDestinationFoldersCount
             };
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static string? GetFilterSkipExplanation(
+        ScanOptions options,
+        long fileLength,
+        DateTime lastWriteUtc)
+    {
+        if (options.MinimumFileAgeMinutes > 0 &&
+            lastWriteUtc > DateTime.UtcNow.AddMinutes(-options.MinimumFileAgeMinutes))
+        {
+            return $"Recently modified file left untouched for at least {options.MinimumFileAgeMinutes} minute(s), so downloads or files still being written are not moved.";
+        }
+
+        if (options.FilterMinSizeBytes is { } minSize && fileLength < minSize)
+        {
+            return "File is smaller than this profile's minimum size filter.";
+        }
+
+        if (options.FilterMaxSizeBytes is { } maxSize && fileLength > maxSize)
+        {
+            return "File is larger than this profile's maximum size filter.";
+        }
+
+        if (options.FilterModifiedWithinDays is { } withinDays &&
+            lastWriteUtc < DateTime.UtcNow.AddDays(-Math.Max(0, withinDays)))
+        {
+            return "File is older than this profile's modified-date filter.";
+        }
+
+        return null;
     }
 
     private static ClassificationMatch? ClassifyFile(

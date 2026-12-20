@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:FileOrganizerPro.App.ViewModels"
         Title="File Organizer Pro"
-        Width="1180"
-        Height="760"
+        Width="1320"
+        Height="820"
         MinWidth="860"
         MinHeight="580"
         WindowStartupLocation="CenterScreen"
@@ -13,6 +13,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI"
         FontSize="13"
         AllowDrop="True"
+        SizeChanged="OnWindowSizeChanged"
         PreviewDragEnter="OnWindowDragEnter"
         PreviewDragOver="OnWindowDragOver"
         PreviewDragLeave="OnWindowDragLeave"
@@ -23,29 +24,37 @@
   <Window.InputBindings>
     <KeyBinding Gesture="Ctrl+O" Command="{Binding ChooseFolderCommand}" />
     <KeyBinding Gesture="F5" Command="{Binding RunPreviewCommand}" />
+    <KeyBinding Gesture="Ctrl+1" Command="{Binding NavigateCommand}" CommandParameter="Home" />
+    <KeyBinding Gesture="Ctrl+2" Command="{Binding NavigateCommand}" CommandParameter="Preview" />
+    <KeyBinding Gesture="Ctrl+3" Command="{Binding NavigateCommand}" CommandParameter="ReviewAndOrganize" />
+    <KeyBinding Gesture="Ctrl+4" Command="{Binding NavigateCommand}" CommandParameter="ResultsAndUndo" />
+    <KeyBinding Gesture="Ctrl+5" Command="{Binding NavigateCommand}" CommandParameter="Utilities" />
+    <KeyBinding Gesture="Ctrl+6" Command="{Binding NavigateCommand}" CommandParameter="Automation" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding NavigateCommand}" CommandParameter="Settings" />
+    <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding ToggleThemeCommand}" />
   </Window.InputBindings>
 
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="228" />
+      <ColumnDefinition x:Name="SidebarColumn" Width="232" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
     <!-- ==================== LEFT NAVIGATION RAIL ==================== -->
-    <Border Grid.Column="0"
-            Background="{DynamicResource SidebarBackgroundBrush}"
+    <Border x:Name="SidebarBorder" Grid.Column="0"
+            Background="{DynamicResource SidebarGradientBrush}"
             BorderBrush="{DynamicResource BorderSubtleBrush}"
             BorderThickness="0,0,1,0"
-            Padding="14,18,14,16">
+            Padding="16,20,16,16">
       <DockPanel LastChildFill="True">
 
         <!-- App Identity -->
-        <StackPanel DockPanel.Dock="Top" Margin="4,0,4,20">
+        <StackPanel x:Name="AppIdentityPanel" DockPanel.Dock="Top" Margin="4,0,4,22">
           <StackPanel Orientation="Horizontal">
-            <Border Width="34"
-                    Height="34"
-                    CornerRadius="8"
-                    Background="{DynamicResource AccentPrimaryBrush}"
+            <Border Width="40"
+                    Height="40"
+                    CornerRadius="11"
+                    Background="{DynamicResource AccentGradientBrush}"
                     Margin="0,0,10,0">
               <Path Data="{StaticResource IconFolder}"
                     Stroke="{DynamicResource TextOnAccentBrush}"
@@ -56,7 +65,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center" />
             </Border>
-            <StackPanel VerticalAlignment="Center">
+            <StackPanel x:Name="AppIdentityText" VerticalAlignment="Center">
               <TextBlock Text="File Organizer Pro"
                          FontSize="15"
                          FontWeight="SemiBold"
@@ -68,8 +77,20 @@
           </StackPanel>
         </StackPanel>
 
-        <!-- Bottom Selected Folder Pill -->
-        <Border DockPanel.Dock="Bottom"
+        <!-- Bottom actions -->
+        <StackPanel DockPanel.Dock="Bottom">
+          <Button x:Name="ThemeToggleButton"
+                  Command="{Binding ToggleThemeCommand}"
+                  Style="{StaticResource SecondaryButtonStyle}"
+                  HorizontalAlignment="Stretch"
+                  Margin="0,12,0,0"
+                  AutomationProperties.Name="Toggle light and dark theme">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Path Data="{StaticResource IconMoon}" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock x:Name="ThemeToggleText" Text="{Binding ThemeToggleLabel}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        <Border x:Name="ActiveFolderCard"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}"
                 BorderThickness="1"
@@ -77,18 +98,18 @@
                 Padding="10,9"
                 Margin="0,12,0,0">
           <StackPanel>
-            <TextBlock Text="ACTIVE FOLDER"
+            <TextBlock x:Name="ActiveFolderLabel" Text="ACTIVE FOLDER"
                        FontSize="10.5"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMutedBrush}" />
-            <TextBlock Text="{Binding SelectedFolderDisplayName}"
+            <TextBlock x:Name="ActiveFolderName" Text="{Binding SelectedFolderDisplayName}"
                        FontSize="12.5"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimaryBrush}"
                        TextTrimming="CharacterEllipsis"
                        ToolTip="{Binding SelectedFolderPath}"
                        Margin="0,2,0,6" />
-            <Button Content="Choose Folder..."
+            <Button x:Name="SidebarChooseFolderButton" Content="Choose Folder..."
                     Command="{Binding ChooseFolderCommand}"
                     Style="{StaticResource SecondaryButtonStyle}"
                     Padding="10,5"
@@ -99,38 +120,39 @@
                     AutomationProperties.HelpText="Opens the native Windows folder picker" />
           </StackPanel>
         </Border>
+        </StackPanel>
 
         <!-- Navigation Links -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel KeyboardNavigation.TabNavigation="Local">
-            <TextBlock Text="WORKFLOW"
+            <TextBlock x:Name="WorkflowHeading" Text="WORKFLOW"
                        FontSize="11"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMutedBrush}"
                        Margin="10,0,0,6" />
 
-            <RadioButton Content="_Home"
+            <RadioButton x:Name="HomeNavButton" Content="_Home"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconHome}"
                          IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=Home}"
                          AutomationProperties.Name="Home section" />
 
-            <RadioButton Content="_Preview Files"
+            <RadioButton x:Name="PreviewNavButton" Content="_Preview Files"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconPreview}"
                          IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=Preview}"
                          AutomationProperties.Name="Preview Files section" />
 
-            <RadioButton Content="_Review &amp; Organize"
+            <RadioButton x:Name="ReviewNavButton" Content="_Review &amp; Organize"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconReview}"
                          IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=ReviewAndOrganize}"
                          AutomationProperties.Name="Review and Organize section" />
 
-            <RadioButton Content="Res_ults &amp; Undo"
+            <RadioButton x:Name="ResultsNavButton" Content="Res_ults &amp; Undo"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconReport}"
@@ -139,20 +161,43 @@
 
             <Separator Margin="8,14" Background="{DynamicResource BorderSubtleBrush}" />
 
-            <TextBlock Text="PREFERENCES"
+            <TextBlock x:Name="PowerToolsHeading"
+                       Text="POWER TOOLS"
                        FontSize="11"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMutedBrush}"
                        Margin="10,0,0,6" />
 
-            <RadioButton Content="_Settings &amp; Rules"
+            <RadioButton x:Name="UtilitiesNavButton" Content="Power _Tools"
+                         GroupName="MainNav"
+                         Style="{StaticResource NavRailRadioButtonStyle}"
+                         Tag="{StaticResource IconUtilities}"
+                         IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=Utilities}"
+                         AutomationProperties.Name="Power Tools section" />
+
+            <RadioButton x:Name="AutomationNavButton" Content="_Automation"
+                         GroupName="MainNav"
+                         Style="{StaticResource NavRailRadioButtonStyle}"
+                         Tag="{StaticResource IconAutomation}"
+                         IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=Automation}"
+                         AutomationProperties.Name="Automation section" />
+
+            <Separator Margin="8,14" Background="{DynamicResource BorderSubtleBrush}" />
+
+            <TextBlock x:Name="PreferencesHeading" Text="PREFERENCES"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       Margin="10,0,0,6" />
+
+            <RadioButton x:Name="SettingsNavButton" Content="_Settings &amp; Rules"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconSettings}"
                          IsChecked="{Binding CurrentSection, Converter={StaticResource EnumToBool}, ConverterParameter=Settings}"
                          AutomationProperties.Name="Settings and Rules section" />
 
-            <RadioButton Content="_About"
+            <RadioButton x:Name="AboutNavButton" Content="_About"
                          GroupName="MainNav"
                          Style="{StaticResource NavRailRadioButtonStyle}"
                          Tag="{StaticResource IconInfo}"
@@ -176,7 +221,7 @@
               Background="{DynamicResource SurfaceBrush}"
               BorderBrush="{DynamicResource BorderSubtleBrush}"
               BorderThickness="0,0,0,1"
-              Padding="24,12">
+              Padding="24,14">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -184,31 +229,122 @@
           </Grid.ColumnDefinitions>
 
           <!-- Stepper -->
-          <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-            <TextBlock Text="1. Choose folder"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}"
-                       Margin="0,2,8,2" />
-            <TextBlock Text="→" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,8,2" />
-            <TextBlock Text="2. Preview"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}"
-                       Margin="0,2,8,2" />
-            <TextBlock Text="→" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,8,2" />
-            <TextBlock Text="3. Review"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       Margin="0,2,8,2" />
-            <TextBlock Text="→" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,8,2" />
-            <TextBlock Text="4. Organize"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       Margin="0,2,8,2" />
-            <TextBlock Text="→" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,8,2" />
-            <TextBlock Text="5. View report"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       Margin="0,2,0,2" />
+          <WrapPanel x:Name="StepperPanel" Grid.Column="0" VerticalAlignment="Center">
+            <Border>
+              <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource StepPillBorderStyle}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=1}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="1  Choose folder">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource StepPillTextStyle}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=1}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+            <Border>
+              <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource StepPillBorderStyle}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=2}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="2  Preview">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource StepPillTextStyle}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=2}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+            <Border>
+              <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource StepPillBorderStyle}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=3}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="3  Review">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource StepPillTextStyle}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=3}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+            <Border>
+              <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource StepPillBorderStyle}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=4}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="4  Organize">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource StepPillTextStyle}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=4}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+            <Border>
+              <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource StepPillBorderStyle}">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=5}" Value="True">
+                      <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <TextBlock Text="5  Report">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource StepPillTextStyle}">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActiveWorkflowStep, Converter={StaticResource Equality}, ConverterParameter=5}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
           </WrapPanel>
 
           <!-- Strong Visual Distinction Between Preview vs File-Changing Stage -->
@@ -240,243 +376,384 @@
         </Grid>
       </Border>
 
-      <!-- ==================== SECTION 1: HOME / WELCOME ==================== -->
+      <!-- ==================== SECTION 1: HOME / DASHBOARD ==================== -->
       <ScrollViewer Grid.Row="1"
                     Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=Home}"
                     VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="28,24,28,28" MaxWidth="980" HorizontalAlignment="Left">
+        <Grid x:Name="HomeContent" Margin="28,24,28,32">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
 
-          <!-- Hero Card -->
-          <Border Style="{StaticResource CardBorderStyle}" Padding="26,24">
-            <Grid>
+          <!-- Premium hero -->
+          <Border Grid.Row="0"
+                  Background="{DynamicResource HeroGradientBrush}"
+                  CornerRadius="20"
+                  Padding="32,30">
+            <Border.Effect>
+              <DropShadowEffect Color="{DynamicResource CardShadowColor}" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.18" />
+            </Border.Effect>
+            <Grid x:Name="HeroGrid">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="HeroMainColumn" Width="*" />
+                <ColumnDefinition x:Name="HeroStatusColumn" Width="Auto" />
               </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
 
-              <StackPanel Grid.Column="0">
-                <TextBlock Text="Tidy messy folders safely, with a full preview first"
-                           FontSize="22"
+              <StackPanel x:Name="HeroMainPanel" Grid.Row="0" Grid.Column="0" Margin="0,0,28,0" VerticalAlignment="Center">
+                <Border Background="{DynamicResource GlassSurfaceBrush}"
+                        BorderBrush="{DynamicResource GlassBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="999"
+                        Padding="12,5"
+                        HorizontalAlignment="Left">
+                  <TextBlock Text="SAFE PREVIEW  •  JOURNAL  •  ONE-CLICK UNDO"
+                             FontSize="11"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource HeroTextBrush}" />
+                </Border>
+                <TextBlock Text="A calmer, smarter way to keep every folder tidy"
+                           FontSize="31"
                            FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           TextWrapping="Wrap" />
-                <TextBlock Text="File Organizer Pro sorts loose files (such as Downloads or Desktop) into neat category folders like Images, Documents, Music, and Archives. You always inspect every planned move before a single file is touched."
-                           FontSize="13.5"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource HeroTextBrush}"
                            TextWrapping="Wrap"
-                           Margin="0,8,0,18" />
-
+                           MaxWidth="760"
+                           HorizontalAlignment="Left"
+                           Margin="0,16,0,0" />
+                <TextBlock Text="Preview every move first, organize with confidence, automate the folders you choose, and undo safely if you change your mind."
+                           FontSize="14.5"
+                           Foreground="{DynamicResource HeroMutedTextBrush}"
+                           TextWrapping="Wrap"
+                           MaxWidth="720"
+                           HorizontalAlignment="Left"
+                           Margin="0,10,0,22" />
                 <WrapPanel>
                   <Button Command="{Binding ChooseFolderCommand}"
-                          Style="{StaticResource PrimaryButtonStyle}"
-                          Padding="20,10"
+                          Style="{StaticResource HeroPrimaryButtonStyle}"
+                          Padding="20,11"
                           Margin="0,0,10,8"
-                          AutomationProperties.Name="Choose Folder to Preview"
-                          AutomationProperties.HelpText="Selects a folder and opens a safe read-only preview">
+                          AutomationProperties.Name="Choose Folder to Preview">
                     <StackPanel Orientation="Horizontal">
-                      <Path Data="{StaticResource IconFolder}"
-                            Stroke="{DynamicResource TextOnAccentBrush}"
-                            StrokeThickness="1.8"
-                            Stretch="Uniform"
-                            Width="16"
-                            Height="16"
-                            Margin="0,0,8,0"
-                            VerticalAlignment="Center" />
+                      <Path Data="{StaticResource IconFolder}" Stroke="#1D4ED8" StrokeThickness="1.9" Stretch="Uniform" Width="17" Height="17" Margin="0,0,8,0" VerticalAlignment="Center" />
                       <TextBlock Text="Choose Folder to Preview" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
-
                   <Button Content="Open Current Preview"
                           Command="{Binding NavigateCommand}"
                           CommandParameter="Preview"
                           Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}}"
-                          Style="{StaticResource SecondaryButtonStyle}"
+                          Style="{StaticResource HeroSecondaryButtonStyle}"
                           Margin="0,0,10,8"
                           AutomationProperties.Name="Open Current Preview" />
+                  <Button Content="Set Up Automation"
+                          Command="{Binding NavigateCommand}"
+                          CommandParameter="Automation"
+                          Style="{StaticResource HeroSecondaryButtonStyle}"
+                          Margin="0,0,0,8"
+                          AutomationProperties.Name="Set up automation" />
                 </WrapPanel>
               </StackPanel>
+
+              <Border x:Name="HeroStatusPanel" Grid.Row="0" Grid.Column="1"
+                      Width="308"
+                      Background="{DynamicResource GlassSurfaceBrush}"
+                      BorderBrush="{DynamicResource GlassBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="16"
+                      Padding="20"
+                      VerticalAlignment="Center">
+                <StackPanel>
+                  <TextBlock Text="AUTOMATION STATUS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HeroMutedTextBrush}" />
+                  <TextBlock Text="{Binding AutomationModeLabel}" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextBrush}" Margin="0,6,0,4" />
+                  <TextBlock Text="{Binding SchedulerSummary}" FontSize="12.5" Foreground="{DynamicResource HeroMutedTextBrush}" TextWrapping="Wrap" />
+                  <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                      <TextBlock Text="{Binding AutomationFolderCount}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextBrush}" />
+                      <TextBlock Text="folders selected" FontSize="11.5" Foreground="{DynamicResource HeroMutedTextBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding SchedulerIntervalMinutes}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextBrush}" />
+                      <TextBlock Text="minute interval" FontSize="11.5" Foreground="{DynamicResource HeroMutedTextBrush}" />
+                    </StackPanel>
+                  </Grid>
+                  <Button Content="{Binding AutomationToggleLabel}"
+                          Command="{Binding ToggleSchedulerCommand}"
+                          Style="{StaticResource HeroSecondaryButtonStyle}"
+                          HorizontalAlignment="Stretch"
+                          Margin="0,16,0,0"
+                          AutomationProperties.Name="Toggle automation" />
+                </StackPanel>
+              </Border>
             </Grid>
           </Border>
 
-          <!-- Folder Validation / Drop Error Banner -->
-          <Border Visibility="{Binding FolderStatusError, Converter={StaticResource StringToVis}}"
+          <!-- Folder error -->
+          <Border Grid.Row="1"
+                  Visibility="{Binding FolderStatusError, Converter={StaticResource StringToVis}}"
                   Background="{DynamicResource StatusDangerBgBrush}"
                   BorderBrush="{DynamicResource StatusDangerBorderBrush}"
                   BorderThickness="1"
-                  CornerRadius="8"
+                  CornerRadius="12"
                   Padding="16,12"
-                  Margin="0,14,0,0">
+                  Margin="0,16,0,0">
             <StackPanel>
-              <TextBlock Text="{Binding FolderStatusError}"
-                         FontWeight="SemiBold"
-                         Foreground="{DynamicResource StatusDangerTextBrush}"
-                         TextWrapping="Wrap" />
-              <TextBlock Text="{Binding FolderStatusGuidance}"
-                         Foreground="{DynamicResource StatusDangerTextBrush}"
-                         TextWrapping="Wrap"
-                         Margin="0,4,0,0" />
+              <TextBlock Text="{Binding FolderStatusError}" FontWeight="SemiBold" Foreground="{DynamicResource StatusDangerTextBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding FolderStatusGuidance}" Foreground="{DynamicResource StatusDangerTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
             </StackPanel>
           </Border>
 
-          <!-- Drag & Drop Zone -->
-          <Border Margin="0,16,0,0"
-                  Background="{DynamicResource SurfaceAltBrush}"
-                  BorderBrush="{DynamicResource BorderStrongBrush}"
-                  BorderThickness="1.5"
-                  CornerRadius="10"
-                  Padding="24,22">
-            <StackPanel HorizontalAlignment="Center">
-              <Path Data="{StaticResource IconFolder}"
-                    Stroke="{DynamicResource AccentPrimaryBrush}"
-                    StrokeThickness="1.8"
-                    Stretch="Uniform"
-                    Width="28"
-                    Height="28"
-                    HorizontalAlignment="Center"
-                    Margin="0,0,0,8" />
-              <TextBlock Text="Or drag and drop a folder anywhere in this window"
-                         FontSize="14"
-                         FontWeight="SemiBold"
-                         Foreground="{DynamicResource TextPrimaryBrush}"
-                         HorizontalAlignment="Center" />
-              <TextBlock Text="Dropping a folder opens Preview Mode immediately — nothing is moved until you review and confirm."
-                         FontSize="12.5"
-                         Foreground="{DynamicResource TextMutedBrush}"
-                         HorizontalAlignment="Center"
-                         TextWrapping="Wrap"
-                         Margin="0,4,0,0" />
+          <!-- Quick folders -->
+          <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="22" Margin="0,16,0,0">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,14">
+                <TextBlock DockPanel.Dock="Right" Text="Ctrl+O" Style="{StaticResource MutedTextStyle}" VerticalAlignment="Center" />
+                <StackPanel>
+                  <TextBlock Text="Quick start" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="Open a safe preview for a common folder in one click." Style="{StaticResource MutedTextStyle}" Margin="0,3,0,0" />
+                </StackPanel>
+              </DockPanel>
+              <UniformGrid x:Name="QuickFoldersGrid" Columns="4">
+                <Button Command="{Binding OpenQuickFolderCommand}" CommandParameter="{Binding DownloadsFolderPath}" Style="{StaticResource QuickActionButtonStyle}" Margin="0,0,8,0" AutomationProperties.Name="Preview Downloads folder">
+                  <StackPanel>
+                    <Path Data="{StaticResource IconDownload}" Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Left" />
+                    <TextBlock Text="Downloads" FontWeight="SemiBold" Margin="0,8,0,2" />
+                    <TextBlock Text="Installers, documents and everything in between" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenQuickFolderCommand}" CommandParameter="{Binding DesktopFolderPath}" Style="{StaticResource QuickActionButtonStyle}" Margin="4,0,4,0" AutomationProperties.Name="Preview Desktop folder">
+                  <StackPanel>
+                    <Path Data="{StaticResource IconDesktop}" Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Left" />
+                    <TextBlock Text="Desktop" FontWeight="SemiBold" Margin="0,8,0,2" />
+                    <TextBlock Text="Clear loose files from your workspace" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenQuickFolderCommand}" CommandParameter="{Binding DocumentsFolderPath}" Style="{StaticResource QuickActionButtonStyle}" Margin="4,0,4,0" AutomationProperties.Name="Preview Documents folder">
+                  <StackPanel>
+                    <Path Data="{StaticResource IconDocuments}" Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Left" />
+                    <TextBlock Text="Documents" FontWeight="SemiBold" Margin="0,8,0,2" />
+                    <TextBlock Text="Sort PDFs, spreadsheets and notes" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenQuickFolderCommand}" CommandParameter="{Binding PicturesFolderPath}" Style="{StaticResource QuickActionButtonStyle}" Margin="8,0,0,0" AutomationProperties.Name="Preview Pictures folder">
+                  <StackPanel>
+                    <Path Data="{StaticResource IconPictures}" Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Left" />
+                    <TextBlock Text="Pictures" FontWeight="SemiBold" Margin="0,8,0,2" />
+                    <TextBlock Text="Group photos, screenshots and artwork" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                  </StackPanel>
+                </Button>
+              </UniformGrid>
             </StackPanel>
           </Border>
 
-          <!-- 3 Plain-Language Safety Pillars -->
-          <UniformGrid Columns="3" Margin="0,16,0,0">
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0" Padding="16">
-              <StackPanel>
-                <TextBlock Text="1. Safe Preview First"
-                           FontWeight="SemiBold"
-                           FontSize="14"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="Inspect every file, category badge, and destination folder before starting. Preview never touches your files."
-                           FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
-              </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardBorderStyle}" Margin="4,0,4,0" Padding="16">
-              <StackPanel>
-                <TextBlock Text="2. Never Deletes or Silently Overwrites"
-                           FontWeight="SemiBold"
-                           FontSize="14"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="Name conflicts are automatically renamed (such as 'photo (1).jpg') or skipped. Duplicate detection never deletes files."
-                           FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
-              </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0" Padding="16">
-              <StackPanel>
-                <TextBlock Text="3. Journal &amp; One-Click Undo"
-                           FontWeight="SemiBold"
-                           FontSize="14"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="Every run is recorded locally so you can export a CSV report or safely undo your most recent move."
-                           FontSize="12.5"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
-              </StackPanel>
-            </Border>
-          </UniformGrid>
-
-          <!-- Recent Folders & Quick Undo -->
-          <Grid Margin="0,16,0,0">
+          <!-- Main dashboard + insight rail -->
+          <Grid x:Name="HomeDashboardGrid" Grid.Row="3" Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="16" />
-              <ColumnDefinition Width="*" />
+              <ColumnDefinition x:Name="HomeMainColumn" Width="*" />
+              <ColumnDefinition x:Name="HomeInsightColumn" Width="0" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <!-- Recent Folders Card -->
-            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="18">
-              <StackPanel>
-                <TextBlock Text="Recent Folders"
-                           FontSize="15"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           Margin="0,0,0,10" />
+            <StackPanel x:Name="HomeMainPanel" Grid.Row="0" Grid.Column="0">
+              <Border Background="{DynamicResource SurfaceAltBrush}"
+                      BorderBrush="{DynamicResource BorderStrongBrush}"
+                      BorderThickness="1.5"
+                      CornerRadius="16"
+                      Padding="26,24">
+                <StackPanel HorizontalAlignment="Center">
+                  <Path Data="{StaticResource IconFolder}" Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="34" Height="34" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                  <TextBlock Text="Drag and drop one folder for Preview — or several folders for Automation" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                  <TextBlock Text="Nothing is moved until you review and confirm, unless you explicitly turn on safe auto-organize." Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,5,0,0" />
+                </StackPanel>
+              </Border>
 
-                <TextBlock Text="Folders you preview will appear here for quick access."
-                           Visibility="{Binding RecentFolders.Count, Converter={StaticResource PositiveIntToVis}, ConverterParameter=Invert}"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           FontSize="12.5"
-                           TextWrapping="Wrap" />
+              <UniformGrid x:Name="SafetyGrid" Columns="3" Margin="0,16,0,0">
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0" Padding="18">
+                  <StackPanel>
+                    <TextBlock Text="01" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                    <TextBlock Text="Safe Preview First" FontWeight="SemiBold" FontSize="15" Margin="0,6,0,0" />
+                    <TextBlock Text="Inspect every file, category and destination before anything changes." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorderStyle}" Margin="4,0,4,0" Padding="18">
+                  <StackPanel>
+                    <TextBlock Text="02" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                    <TextBlock Text="Never Overwrites Silently" FontWeight="SemiBold" FontSize="15" Margin="0,6,0,0" />
+                    <TextBlock Text="Conflicts are renamed or skipped. Automation never replaces existing files." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0" Padding="18">
+                  <StackPanel>
+                    <TextBlock Text="03" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                    <TextBlock Text="Journal &amp; Undo" FontWeight="SemiBold" FontSize="15" Margin="0,6,0,0" />
+                    <TextBlock Text="Every run is recorded locally, with reports and safe Undo for reversible moves." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
 
-                <ItemsControl ItemsSource="{Binding RecentFolders}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Button Command="{Binding DataContext.SelectRecentFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                              CommandParameter="{Binding}"
+              <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Recent Folders" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,12" />
+                    <TextBlock Text="Folders you preview will appear here for quick access."
+                               Visibility="{Binding RecentFolders.Count, Converter={StaticResource PositiveIntToVis}, ConverterParameter=Invert}"
+                               Style="{StaticResource MutedTextStyle}" />
+                    <ItemsControl ItemsSource="{Binding RecentFolders}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Command="{Binding DataContext.SelectRecentFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}"
+                                  Style="{StaticResource SecondaryButtonStyle}"
+                                  HorizontalContentAlignment="Left"
+                                  Margin="0,0,0,7"
+                                  ToolTip="{Binding}"
+                                  AutomationProperties.Name="{Binding}">
+                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="20">
+                  <StackPanel>
+                    <TextBlock Text="Most Recent Operation" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding LatestRunHeadline}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UndoEligibility.Reason}" Style="{StaticResource MutedTextStyle}" Margin="0,5,0,14" />
+                    <WrapPanel>
+                      <Button Content="Undo Last Operation"
+                              Command="{Binding UndoLastOperationCommand}"
+                              Visibility="{Binding UndoEligibility.CanUndo, Converter={StaticResource BoolToVis}}"
                               Style="{StaticResource SecondaryButtonStyle}"
-                              HorizontalContentAlignment="Left"
+                              Margin="0,0,8,6"
+                              AutomationProperties.Name="Undo Last Operation" />
+                      <Button Content="View Full Report"
+                              Command="{Binding NavigateCommand}"
+                              CommandParameter="ResultsAndUndo"
+                              Visibility="{Binding HasLatestJournalEntry, Converter={StaticResource BoolToVis}}"
+                              Style="{StaticResource SecondaryButtonStyle}"
                               Margin="0,0,0,6"
-                              ToolTip="{Binding}"
-                              AutomationProperties.Name="{Binding}">
-                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </Border>
+                              AutomationProperties.Name="View Full Report" />
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
 
-            <!-- Most Recent Run / Quick Undo Card -->
-            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="18">
-              <StackPanel>
-                <TextBlock Text="Most Recent Operation"
-                           FontSize="15"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextPrimaryBrush}"
-                           Margin="0,0,0,8" />
+            <StackPanel x:Name="HomeInsightPanel" Grid.Row="1" Grid.Column="0" Margin="0,16,0,0">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="20">
+                <StackPanel>
+                  <TextBlock Text="At a glance" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,14" />
+                  <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,10,14">
+                      <TextBlock Text="{Binding ProfileCount}" Style="{StaticResource StatValueTextStyle}" />
+                      <TextBlock Text="PROFILES" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,14">
+                      <TextBlock Text="{Binding RecentFolderCount}" Style="{StaticResource StatValueTextStyle}" />
+                      <TextBlock Text="RECENT FOLDERS" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                      <TextBlock Text="{Binding CategoryRuleCount}" Style="{StaticResource StatValueTextStyle}" />
+                      <TextBlock Text="ACTIVE CATEGORIES" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Margin="10,0,0,0">
+                      <TextBlock Text="{Binding ActivityEventCount}" Style="{StaticResource StatValueTextStyle}" />
+                      <TextBlock Text="ACTIVITY EVENTS" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                  </UniformGrid>
+                </StackPanel>
+              </Border>
 
-                <TextBlock Text="{Binding UndoEligibility.Reason}"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           FontSize="12.5"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,12" />
+              <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="Open" Command="{Binding NavigateCommand}" CommandParameter="Automation" Style="{StaticResource SecondaryButtonStyle}" Padding="12,5" MinHeight="32" />
+                    <TextBlock Text="Automation" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding SchedulerSummary}" Style="{StaticResource MutedTextStyle}" />
+                  <TextBlock Text="{Binding WatchStatus.StatusMessage}" Style="{StaticResource MutedTextStyle}" Margin="0,8,0,0" />
+                  <WrapPanel Margin="0,14,0,0">
+                    <Button Content="Organize Now" Command="{Binding RunSchedulerNowCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" />
+                    <Button Content="{Binding AutomationToggleLabel}" Command="{Binding ToggleSchedulerCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,6" />
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
 
-                <WrapPanel>
-                  <Button Content="Undo Last Operation"
-                          Command="{Binding UndoLastOperationCommand}"
-                          Visibility="{Binding UndoEligibility.CanUndo, Converter={StaticResource BoolToVis}}"
-                          Style="{StaticResource SecondaryButtonStyle}"
-                          Margin="0,0,8,6"
-                          AutomationProperties.Name="Undo Last Operation" />
+              <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0">
+                <StackPanel>
+                  <TextBlock Text="Recent activity" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,10" />
+                  <TextBlock Text="Scans, automation runs and undo operations will appear here."
+                             Visibility="{Binding ActivityEventCount, Converter={StaticResource PositiveIntToVis}, ConverterParameter=Invert}"
+                             Style="{StaticResource MutedTextStyle}" />
+                  <ItemsControl ItemsSource="{Binding RecentActivityEvents}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+                          <StackPanel>
+                            <DockPanel>
+                              <TextBlock DockPanel.Dock="Right" Text="{Binding TimestampLocal, StringFormat={}{0:MMM d, HH:mm}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource MutedTextStyle}" FontSize="11.5" Margin="0,3,0,0" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
 
-                  <Button Content="View Full Report"
-                          Command="{Binding NavigateCommand}"
-                          CommandParameter="ResultsAndUndo"
-                          Visibility="{Binding HasLatestJournalEntry, Converter={StaticResource BoolToVis}}"
-                          Style="{StaticResource SecondaryButtonStyle}"
-                          Margin="0,0,0,6"
-                          AutomationProperties.Name="View Full Report" />
-                </WrapPanel>
-              </StackPanel>
-            </Border>
+              <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,16,0,0"
+                      Visibility="{Binding PinnedProfileCount, Converter={StaticResource PositiveIntToVis}}">
+                <StackPanel>
+                  <TextBlock Text="Pinned profiles" Style="{StaticResource SectionTitleTextStyle}" Margin="0,0,0,10" />
+                  <ItemsControl ItemsSource="{Binding PinnedProfiles}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding Id}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalContentAlignment="Left"
+                                Margin="0,0,0,7">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ModeAndPolicyDisplay}" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
           </Grid>
-
-        </StackPanel>
+        </Grid>
       </ScrollViewer>
 
       <!-- ==================== SECTION 2: PREVIEW ==================== -->
-      <Grid Grid.Row="1"
+      <Grid x:Name="PreviewContent" Grid.Row="1"
             Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=Preview}"
-            Margin="24,18,24,18">
+            Margin="28,22,28,24">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
@@ -700,7 +977,7 @@
                   Padding="12,10"
                   Margin="0,0,0,10">
             <WrapPanel VerticalAlignment="Center">
-              <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+              <TextBox x:Name="FilterSearchBox" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                        Style="{StaticResource ModernTextBoxStyle}"
                        Width="200"
                        Margin="0,0,8,6"
@@ -1031,7 +1308,7 @@
       <ScrollViewer Grid.Row="1"
                     Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=ReviewAndOrganize}"
                     VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,22,28,28" MaxWidth="900" HorizontalAlignment="Left">
+        <StackPanel x:Name="ReviewContent" Margin="28,24,28,32" HorizontalAlignment="Stretch">
 
           <!-- Empty Guard if user navigated directly from sidebar without a plan -->
           <Border Visibility="{Binding HasPlan, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"
@@ -1223,9 +1500,9 @@
       </ScrollViewer>
 
       <!-- ==================== SECTION 5: RESULTS, REPORT & UNDO ==================== -->
-      <Grid Grid.Row="1"
+      <Grid x:Name="ResultsContent" Grid.Row="1"
             Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=ResultsAndUndo}"
-            Margin="24,18,24,18">
+            Margin="28,22,28,24">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
@@ -1460,7 +1737,7 @@
       <ScrollViewer Grid.Row="1"
                     Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=Settings}"
                     VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,24,28,28" MaxWidth="980" HorizontalAlignment="Left">
+        <StackPanel x:Name="SettingsContent" Margin="28,24,28,32" HorizontalAlignment="Stretch">
 
           <TextBlock Text="Settings &amp; Category Rules"
                      FontSize="22"
@@ -1557,6 +1834,19 @@
                           IsChecked="{Binding SettingsDetectDuplicatesDefault}"
                           Style="{StaticResource ModernCheckBoxStyle}" />
               </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,0,0,16">
+            <StackPanel>
+              <TextBlock Text="Windows Startup &amp; System Tray" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <TextBlock Text="Keep File Organizer Pro available in the notification area so scheduled automation can run while the main window is closed." Style="{StaticResource MutedTextStyle}" Margin="0,0,0,14" />
+              <CheckBox Content="Start File Organizer Pro when Windows starts" IsChecked="{Binding StartWithWindows}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,9" />
+              <CheckBox Content="Start minimized in the system tray" IsChecked="{Binding StartMinimizedToTray}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,9" />
+              <CheckBox Content="Closing the window minimizes to the tray" IsChecked="{Binding MinimizeToTrayOnClose}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,9" />
+              <CheckBox Content="Show tray notifications" IsChecked="{Binding ShowTrayNotifications}" Style="{StaticResource ModernCheckBoxStyle}" />
+              <Button Content="Save Windows &amp; Tray Settings" Command="{Binding SaveDesktopIntegrationCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+              <TextBlock Text="{Binding DesktopIntegrationStatusMessage}" Visibility="{Binding DesktopIntegrationStatusMessage, Converter={StaticResource StringToVis}}" Style="{StaticResource MutedTextStyle}" Margin="0,10,0,0" />
             </StackPanel>
           </Border>
 
@@ -1677,91 +1967,562 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- ==================== SECTION 7: ABOUT ==================== -->
+      <!-- ==================== SECTION 7: POWER TOOLS ==================== -->
       <ScrollViewer Grid.Row="1"
-                    Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=About}"
-                    VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,24,28,28" MaxWidth="860" HorizontalAlignment="Left">
-
-          <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,0,16">
-            <StackPanel>
-              <TextBlock Text="File Organizer Pro"
-                         FontSize="24"
-                         FontWeight="SemiBold" />
-              <TextBlock Margin="0,4,0,12" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}">
-                <Run Text="Version " /><Run Text="{Binding AppVersion, Mode=OneWay}" FontWeight="SemiBold" />
-                <Run Text=" • 64-bit Windows Desktop Application" />
-              </TextBlock>
-
-              <Border Background="{DynamicResource AccentSubtleBgBrush}"
-                      BorderBrush="{DynamicResource AccentSubtleBorderBrush}"
-                      BorderThickness="1"
-                      CornerRadius="8"
-                      Padding="14,10"
-                      HorizontalAlignment="Left"
-                      Margin="0,0,0,14">
-                <TextBlock Text="{Binding CreatorCredit, Mode=OneWay}"
-                           FontSize="14"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource AccentSubtleTextBrush}" />
-              </Border>
-
-              <TextBlock Text="File Organizer Pro is a free, public, open-source Windows application designed to help everyday people safely preview, organize, report on, and undo folder cleanups without needing technical scripts or command-line tools."
-                         Foreground="{DynamicResource TextSecondaryBrush}"
-                         TextWrapping="Wrap" />
+                    Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=Utilities}"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="UtilitiesContent" Margin="28,24,28,32">
+          <DockPanel Margin="0,0,0,18">
+            <Button DockPanel.Dock="Right"
+                    Content="Choose Folder..."
+                    Command="{Binding ChooseFolderCommand}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Choose folder for Power Tools" />
+            <StackPanel Margin="0,0,20,0">
+              <TextBlock Text="Power Tools" Style="{StaticResource PageTitleTextStyle}" />
+              <TextBlock Text="Bulk rename, find large files and exact duplicates, clean empty folders, and verify file integrity — always with a clear result before anything destructive happens."
+                         Style="{StaticResource MutedTextStyle}" FontSize="13.5" Margin="0,5,0,0" MaxWidth="900" HorizontalAlignment="Left" />
             </StackPanel>
+          </DockPanel>
+
+          <Border Style="{StaticResource CardBorderStyle}" Padding="18,14" Margin="0,0,0,14">
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Right"
+                        Content="Include subfolders"
+                        IsChecked="{Binding IncludeSubfolders}"
+                        Style="{StaticResource ModernCheckBoxStyle}"
+                        VerticalAlignment="Center"
+                        Margin="18,0,0,0" />
+              <StackPanel>
+                <TextBlock Text="ACTIVE FOLDER" Style="{StaticResource StatLabelTextStyle}" />
+                <TextBlock Text="{Binding UtilityFolderDisplay}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding UtilityFolderDisplay}" Margin="0,3,0,0" />
+              </StackPanel>
+            </DockPanel>
           </Border>
 
-          <!-- Privacy, Free Open Source & Unsigned Build Notice -->
-          <UniformGrid Columns="2" Margin="0,0,0,16">
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0" Padding="18">
+          <Border Visibility="{Binding UtilityStatusMessage, Converter={StaticResource StringToVis}}"
+                  Background="{DynamicResource AccentSubtleBgBrush}"
+                  BorderBrush="{DynamicResource AccentSubtleBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="12"
+                  Padding="16,11"
+                  Margin="0,0,0,14">
+            <DockPanel>
+              <ProgressBar DockPanel.Dock="Right" IsIndeterminate="True" Width="120" Height="8"
+                           Visibility="{Binding IsUtilityBusy, Converter={StaticResource BoolToVis}}"
+                           Style="{StaticResource ModernProgressBarStyle}" Margin="16,0,0,0" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding UtilityStatusMessage}" Foreground="{DynamicResource AccentSubtleTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <TabControl Style="{StaticResource ModernTabControlStyle}">
+            <TabItem Header="Bulk Rename">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+                <StackPanel>
+                  <TextBlock Text="Rename many files with a live safety preview" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="{Binding BulkRenameSummary}" Style="{StaticResource MutedTextStyle}" Margin="0,5,0,16" />
+                  <WrapPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Prefix" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding BulkRenamePrefix, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="170" AutomationProperties.Name="Bulk rename prefix" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Suffix" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding BulkRenameSuffix, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="170" AutomationProperties.Name="Bulk rename suffix" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Find" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding BulkRenameFindText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="170" AutomationProperties.Name="Bulk rename find text" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Replace with" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding BulkRenameReplaceText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="170" AutomationProperties.Name="Bulk rename replacement text" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Extension only" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding BulkRenameExtensionFilter, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="130" ToolTip="For example .jpg — leave empty for all files" AutomationProperties.Name="Bulk rename extension filter" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,12">
+                      <TextBlock Text="Case" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <ComboBox ItemsSource="{x:Static vm:UiOptionCatalog.BulkRenameCaseModes}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding BulkRenameCaseMode}" Style="{StaticResource ModernComboBoxStyle}" Width="190" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                      <TextBlock Text="Numbering" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <ComboBox ItemsSource="{x:Static vm:UiOptionCatalog.BulkRenameNumberingModes}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding BulkRenameNumberingMode}" Style="{StaticResource ModernComboBoxStyle}" Width="210" />
+                    </StackPanel>
+                  </WrapPanel>
+                  <WrapPanel Margin="0,2,0,16">
+                    <Button Content="Build Rename Preview" Command="{Binding PreviewBulkRenameCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,9,7" />
+                    <Button Content="Rename Files" Command="{Binding ExecuteBulkRenameCommand}" Style="{StaticResource ExecuteButtonStyle}" Margin="0,0,9,7" />
+                    <Button Content="Undo Last Rename" Command="{Binding UndoBulkRenameCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,7" />
+                  </WrapPanel>
+                  <DataGrid ItemsSource="{Binding BulkRenameItems}" Style="{StaticResource ModernDataGridStyle}" Height="390" AutomationProperties.Name="Bulk rename preview table">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Original name" Binding="{Binding OriginalFileName}" Width="1.4*" />
+                      <DataGridTextColumn Header="Proposed name" Binding="{Binding ProposedFileName}" Width="1.4*" />
+                      <DataGridTextColumn Header="Location" Binding="{Binding SourceRelativePath}" Width="1.2*" />
+                      <DataGridCheckBoxColumn Header="Rename" Binding="{Binding WillRename}" Width="78" />
+                      <DataGridTextColumn Header="Validation" Binding="{Binding ValidationMessage}" Width="1.5*" />
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </TabItem>
+
+            <TabItem Header="Large Files">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+                <StackPanel>
+                  <TextBlock Text="Find the files taking the most space" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="This is a read-only scan. File Organizer Pro never deletes large files for you." Style="{StaticResource MutedTextStyle}" Margin="0,5,0,16" />
+                  <WrapPanel Margin="0,0,0,16">
+                    <StackPanel Margin="0,0,14,8">
+                      <TextBlock Text="Minimum size (MB)" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                      <TextBox Text="{Binding LargeFileThresholdMb, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="150" AutomationProperties.Name="Large file minimum size in megabytes" />
+                    </StackPanel>
+                    <Button Content="Scan Large Files" Command="{Binding ScanLargeFilesCommand}" Style="{StaticResource PrimaryButtonStyle}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                  </WrapPanel>
+                  <DataGrid ItemsSource="{Binding LargeFiles}" Style="{StaticResource ModernDataGridStyle}" Height="430" AutomationProperties.Name="Large files table">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.6*" />
+                      <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" Width="110" />
+                      <DataGridTextColumn Header="Modified" Binding="{Binding LastModifiedLocal, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="145" />
+                      <DataGridTextColumn Header="Location" Binding="{Binding RelativePath}" Width="1.8*" />
+                      <DataGridTemplateColumn Header="" Width="92">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <Button Content="Open" Command="{Binding DataContext.OpenUtilityItemFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FullPath}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </TabItem>
+
+            <TabItem Header="Duplicates">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+                <StackPanel>
+                  <TextBlock Text="Exact duplicates, verified with SHA-256" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="Detection only. Review each group yourself; nothing is deleted automatically." Style="{StaticResource MutedTextStyle}" Margin="0,5,0,16" />
+                  <Button Content="Find Exact Duplicates" Command="{Binding ScanDuplicatesCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,16" />
+                  <DataGrid ItemsSource="{Binding DuplicateFiles}" Style="{StaticResource ModernDataGridStyle}" Height="450" AutomationProperties.Name="Duplicate files table">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Group" Binding="{Binding GroupId}" Width="70" />
+                      <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.5*" />
+                      <DataGridCheckBoxColumn Header="Keep" Binding="{Binding IsPrimaryKeepRecommended}" Width="70" />
+                      <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" Width="105" />
+                      <DataGridTextColumn Header="Location" Binding="{Binding RelativePath}" Width="1.8*" />
+                      <DataGridTemplateColumn Header="" Width="92">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <Button Content="Open" Command="{Binding DataContext.OpenUtilityItemFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FullPath}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </TabItem>
+
+            <TabItem Header="Empty Folders">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+                <StackPanel>
+                  <TextBlock Text="Remove genuinely empty folders" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="Only empty folders are touched, preferably through the Windows Recycle Bin. You will be asked to confirm first." Style="{StaticResource MutedTextStyle}" Margin="0,5,0,16" />
+                  <Button Content="Clean Empty Folders" Command="{Binding CleanEmptyFoldersCommand}" Style="{StaticResource DangerButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,16" />
+                  <DataGrid ItemsSource="{Binding EmptyFolderOutcomes}" Style="{StaticResource ModernDataGridStyle}" Height="430" AutomationProperties.Name="Empty folder cleanup results">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Folder" Binding="{Binding RelativePath}" Width="1.8*" />
+                      <DataGridCheckBoxColumn Header="Removed" Binding="{Binding Removed}" Width="90" />
+                      <DataGridCheckBoxColumn Header="Recycle Bin" Binding="{Binding SentToRecycleBin}" Width="110" />
+                      <DataGridTextColumn Header="Result" Binding="{Binding Message}" Width="2*" />
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </TabItem>
+
+            <TabItem Header="Integrity">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+                <StackPanel>
+                  <TextBlock Text="SHA-256 file integrity" Style="{StaticResource SectionTitleTextStyle}" />
+                  <TextBlock Text="Compute a cryptographic fingerprint for every file so later changes or corruption can be detected." Style="{StaticResource MutedTextStyle}" Margin="0,5,0,16" />
+                  <Button Content="Compute SHA-256 Hashes" Command="{Binding ComputeIntegrityCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,0,0,16" />
+                  <DataGrid ItemsSource="{Binding IntegrityItems}" Style="{StaticResource ModernDataGridStyle}" Height="450" AutomationProperties.Name="File integrity hashes table">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.4*" />
+                      <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" Width="105" />
+                      <DataGridTextColumn Header="Status" Binding="{Binding StatusDisplay}" Width="180" />
+                      <DataGridTextColumn Header="SHA-256" Binding="{Binding Sha256Hash}" Width="2.2*" />
+                      <DataGridTextColumn Header="Location" Binding="{Binding RelativePath}" Width="1.4*" />
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </TabItem>
+          </TabControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ==================== SECTION 8: AUTOMATION ==================== -->
+      <ScrollViewer Grid.Row="1"
+                    Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=Automation}"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="AutomationContent" Margin="28,24,28,32">
+          <DockPanel Margin="0,0,0,18">
+            <Border DockPanel.Dock="Right"
+                    Background="{DynamicResource AccentSubtleBgBrush}"
+                    BorderBrush="{DynamicResource AccentSubtleBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="999"
+                    Padding="14,7"
+                    VerticalAlignment="Center">
+              <TextBlock Text="{Binding AutomationModeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource AccentSubtleTextBrush}" />
+            </Border>
+            <StackPanel Margin="0,0,20,0">
+              <TextBlock Text="Automation" Style="{StaticResource PageTitleTextStyle}" />
+              <TextBlock Text="Choose one or more folders, pick an interval, and let File Organizer Pro keep them tidy from the system tray. Automation never overwrites files and leaves recently modified files alone."
+                         Style="{StaticResource MutedTextStyle}" FontSize="13.5" Margin="0,5,0,0" MaxWidth="940" HorizontalAlignment="Left" />
+            </StackPanel>
+          </DockPanel>
+
+          <Border Visibility="{Binding SchedulerStatusMessage, Converter={StaticResource StringToVis}}"
+                  Background="{DynamicResource AccentSubtleBgBrush}"
+                  BorderBrush="{DynamicResource AccentSubtleBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="12"
+                  Padding="16,11"
+                  Margin="0,0,0,16">
+            <TextBlock Text="{Binding SchedulerStatusMessage}" Foreground="{DynamicResource AccentSubtleTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </Border>
+
+          <UniformGrid x:Name="AutomationGrid" Columns="2">
+            <!-- Scheduled auto-organize -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="22" Margin="0,0,8,16">
               <StackPanel>
-                <TextBlock Text="100% Offline &amp; Private"
-                           FontSize="15"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="No accounts, subscriptions, ads, telemetry, analytics, or network connections. Your preferences, diagnostic logs, and undo journal stay strictly on your own computer."
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
+                <DockPanel Margin="0,0,0,6">
+                  <CheckBox DockPanel.Dock="Right" Content="Enabled" IsChecked="{Binding IsSchedulerEnabled}" Style="{StaticResource ModernCheckBoxStyle}" VerticalAlignment="Center" />
+                  <TextBlock Text="Scheduled auto-organize" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Text="{Binding SchedulerSummary}" Style="{StaticResource MutedTextStyle}" Margin="0,0,0,16" />
+
+                <TextBlock Text="Folders to keep tidy" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Text="No folders selected yet. Add Downloads, Desktop, or any folder you want kept tidy."
+                               Visibility="{Binding AutomationFolderCount, Converter={StaticResource PositiveIntToVis}, ConverterParameter=Invert}"
+                               Style="{StaticResource MutedTextStyle}" />
+                    <ItemsControl ItemsSource="{Binding AutomationFolders}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <DockPanel Margin="0,0,0,7">
+                            <Button DockPanel.Dock="Right" Content="Remove"
+                                    Command="{Binding DataContext.RemoveAutomationFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="10,0,0,0" />
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+                <WrapPanel Margin="0,0,0,16">
+                  <Button Content="Add Folder..." Command="{Binding AddAutomationFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Add Current Folder" Command="{Binding AddCurrentFolderToAutomationCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Downloads" Command="{Binding AddQuickFolderToAutomationCommand}" CommandParameter="{Binding DownloadsFolderPath}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Desktop" Command="{Binding AddQuickFolderToAutomationCommand}" CommandParameter="{Binding DesktopFolderPath}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,7" />
+                </WrapPanel>
+
+                <WrapPanel>
+                  <StackPanel Margin="0,0,14,12">
+                    <TextBlock Text="Mode" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <ComboBox ItemsSource="{x:Static vm:UiOptionCatalog.ScheduleActionModes}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding SchedulerActionMode}" Style="{StaticResource ModernComboBoxStyle}" Width="285" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,14,12">
+                    <TextBlock Text="Every (minutes)" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <TextBox Text="{Binding SchedulerIntervalMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="145" AutomationProperties.Name="Automation interval in minutes" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Name conflicts" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <ComboBox ItemsSource="{x:Static vm:UiOptionCatalog.AutomationCollisionPolicies}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding SchedulerCollisionPolicy}" Style="{StaticResource ModernComboBoxStyle}" Width="285" />
+                  </StackPanel>
+                </WrapPanel>
+
+                <WrapPanel>
+                  <StackPanel Margin="0,0,14,12">
+                    <TextBlock Text="Leave files modified within (minutes)" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <TextBox Text="{Binding SchedulerMinimumFileAgeMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="170" ToolTip="Protects downloads and files still being written" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,14,12">
+                    <TextBlock Text="Quiet hours start" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <TextBox Text="{Binding SchedulerQuietStartHour, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="120" />
+                  </StackPanel>
+                  <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Quiet hours end" Style="{StaticResource StatLabelTextStyle}" Margin="0,0,0,5" />
+                    <TextBox Text="{Binding SchedulerQuietEndHour, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="120" />
+                  </StackPanel>
+                </WrapPanel>
+
+                <StackPanel Margin="0,2,0,16">
+                  <CheckBox Content="Include subfolders" IsChecked="{Binding SchedulerIncludeSubfolders}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,8" />
+                  <CheckBox Content="Use quiet hours" IsChecked="{Binding SchedulerUseQuietHours}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,8" />
+                  <CheckBox Content="Run shortly after Windows starts" IsChecked="{Binding SchedulerRunOnStartup}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,8" />
+                  <CheckBox Content="Notify me in the system tray after a run" IsChecked="{Binding SchedulerNotifyOnCompletion}" Style="{StaticResource ModernCheckBoxStyle}" />
+                </StackPanel>
+
+                <WrapPanel>
+                  <Button Content="Save Automation Settings" Command="{Binding ApplySchedulerSettingsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,9,7" />
+                  <Button Content="Organize Now" Command="{Binding RunSchedulerNowCommand}" Style="{StaticResource ExecuteButtonStyle}" Margin="0,0,0,7" />
+                </WrapPanel>
               </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0" Padding="18">
+            <!-- Windows, tray and startup -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="22" Margin="8,0,0,16">
               <StackPanel>
-                <TextBlock Text="Unsigned Open-Source Build Notice"
-                           FontSize="15"
-                           FontWeight="SemiBold" />
-                <TextBlock Text="Release builds are published unsigned without a paid code-signing certificate. Because the binary is unsigned, Windows SmartScreen may show an 'Unknown publisher' warning when first launched."
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,6,0,0" />
+                <TextBlock Text="Windows &amp; system tray" Style="{StaticResource SectionTitleTextStyle}" />
+                <TextBlock Text="Install File Organizer Pro like a normal Windows app, start it with Windows, and keep automation running quietly from the notification area."
+                           Style="{StaticResource MutedTextStyle}" Margin="0,5,0,18" />
+                <StackPanel>
+                  <CheckBox Content="Start File Organizer Pro when Windows starts" IsChecked="{Binding StartWithWindows}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12" />
+                  <CheckBox Content="Start minimized in the system tray" IsChecked="{Binding StartMinimizedToTray}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12" />
+                  <CheckBox Content="Closing the window minimizes to the tray" IsChecked="{Binding MinimizeToTrayOnClose}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12" />
+                  <CheckBox Content="Show tray notifications" IsChecked="{Binding ShowTrayNotifications}" Style="{StaticResource ModernCheckBoxStyle}" />
+                </StackPanel>
+                <Button Content="Save Windows &amp; Tray Settings" Command="{Binding SaveDesktopIntegrationCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,20,0,0" />
+                <TextBlock Text="{Binding DesktopIntegrationStatusMessage}"
+                           Visibility="{Binding DesktopIntegrationStatusMessage, Converter={StaticResource StringToVis}}"
+                           Style="{StaticResource MutedTextStyle}" Margin="0,12,0,0" />
+
+                <Separator Margin="0,22" Background="{DynamicResource BorderSubtleBrush}" />
+                <TextBlock Text="Tray controls" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <TextBlock Text="Double-click the tray icon to open the app. Right-click it to organize now, pause or resume automation, or exit completely."
+                           Style="{StaticResource MutedTextStyle}" />
+                <TextBlock Text="Only one copy runs at a time, so automation can never run twice in parallel."
+                           Style="{StaticResource MutedTextStyle}" Margin="0,8,0,0" />
+              </StackPanel>
+            </Border>
+
+            <!-- Profiles and batch -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="22" Margin="0,0,8,16">
+              <StackPanel>
+                <TextBlock Text="Profiles &amp; batch organize" Style="{StaticResource SectionTitleTextStyle}" />
+                <TextBlock Text="Save reusable setups, pin favourites to the dashboard, import/export profiles, and preview several folders together."
+                           Style="{StaticResource MutedTextStyle}" Margin="0,5,0,14" />
+                <TextBlock Text="{Binding ProfileErrorMessage}" Visibility="{Binding ProfileErrorMessage, Converter={StaticResource StringToVis}}" Foreground="{DynamicResource StatusDangerTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <TextBlock Text="{Binding ProfileSuccessMessage}" Visibility="{Binding ProfileSuccessMessage, Converter={StaticResource StringToVis}}" Foreground="{DynamicResource StatusSuccessTextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <WrapPanel Margin="0,0,0,12">
+                  <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="190" Margin="0,0,8,7" ToolTip="Profile name" AutomationProperties.Name="New profile name" />
+                  <TextBox Text="{Binding NewProfileDescription, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Width="230" Margin="0,0,8,7" ToolTip="Description (optional)" AutomationProperties.Name="New profile description" />
+                  <Button Content="Create Profile" Command="{Binding CreateProfileCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Import" Command="{Binding ImportProfileCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,7" />
+                </WrapPanel>
+
+                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14">
+                  <ItemsControl ItemsSource="{Binding Profiles}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,8">
+                          <StackPanel>
+                            <DockPanel>
+                              <TextBlock DockPanel.Dock="Right" Text="{Binding ModeAndPolicyDisplay}" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Description}" Style="{StaticResource MutedTextStyle}" FontSize="11.5" Margin="0,3,0,9" />
+                            <WrapPanel>
+                              <Button Content="Apply &amp; Preview" Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Id}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="0,0,7,5" />
+                              <Button Content="Pin / Unpin" Command="{Binding DataContext.TogglePinProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Id}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="0,0,7,5" />
+                              <Button Content="Export" Command="{Binding DataContext.ExportProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Id}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="0,0,7,5" />
+                              <Button Content="Delete" Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Id}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="0,0,0,5" />
+                            </WrapPanel>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <Separator Margin="0,4,0,14" Background="{DynamicResource BorderSubtleBrush}" />
+                <TextBlock Text="Batch preview" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding BatchSummaryText}" Style="{StaticResource MutedTextStyle}" />
+                <TextBlock Text="{Binding BatchStatusMessage}" Visibility="{Binding BatchStatusMessage, Converter={StaticResource StringToVis}}" Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+                <WrapPanel Margin="0,12,0,12">
+                  <Button Content="Preview Automation Folders" Command="{Binding GenerateBatchPreviewCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Organize Batch" Command="{Binding ExecuteBatchCommand}" Style="{StaticResource ExecuteButtonStyle}" Margin="0,0,0,7" />
+                </WrapPanel>
+                <DataGrid ItemsSource="{Binding BatchJobs}" Style="{StaticResource ModernDataGridStyle}" Height="190" AutomationProperties.Name="Batch preview table">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="1.8*" />
+                    <DataGridTextColumn Header="Ready" Binding="{Binding ActionableCount}" Width="70" />
+                    <DataGridTextColumn Header="Size" Binding="{Binding FormattedActionableBytes}" Width="95" />
+                    <DataGridTextColumn Header="Status" Binding="{Binding StatusSummary}" Width="1.6*" />
+                  </DataGrid.Columns>
+                </DataGrid>
+              </StackPanel>
+            </Border>
+
+            <!-- Watch queue -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="22" Margin="8,0,0,16">
+              <StackPanel>
+                <TextBlock Text="Watch folders &amp; review queue" Style="{StaticResource SectionTitleTextStyle}" />
+                <TextBlock Text="{Binding WatchStatus.StatusMessage}" Style="{StaticResource MutedTextStyle}" Margin="0,5,0,14" />
+                <TextBlock Text="{Binding WatchStatusMessage}" Visibility="{Binding WatchStatusMessage, Converter={StaticResource StringToVis}}" Style="{StaticResource MutedTextStyle}" Margin="0,0,0,10" />
+                <WrapPanel Margin="0,0,0,14">
+                  <Button Content="Watch Current Folder" Command="{Binding StartWatchingCommand}" CommandParameter="{Binding SelectedFolderPath}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Stop Current" Command="{Binding StopWatchingCommand}" CommandParameter="{Binding SelectedFolderPath}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Pause" Command="{Binding PauseWatchingCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Resume" Command="{Binding ResumeWatchingCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Clear Queue" Command="{Binding ClearWatchQueueCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,7" />
+                  <Button Content="Refresh" Command="{Binding RefreshWatchStatusCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,7" />
+                </WrapPanel>
+
+                <TextBlock Text="Watched folders" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <ItemsControl ItemsSource="{Binding WatchConfigs}" Margin="0,0,0,14">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,0,0,7">
+                        <Button DockPanel.Dock="Right" Content="Stop"
+                                Command="{Binding DataContext.StopWatchingCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding FolderPath}"
+                                Style="{StaticResource SecondaryButtonStyle}" Padding="10,4" MinHeight="30" Margin="10,0,0,0" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding FolderPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderPath}" />
+                          <TextBlock Text="{Binding BehaviorSummary}" Style="{StaticResource MutedTextStyle}" FontSize="11.5" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <DataGrid ItemsSource="{Binding WatchQueue}" Style="{StaticResource ModernDataGridStyle}" Height="300" AutomationProperties.Name="Watch review queue">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Detected" Binding="{Binding DetectedAtLocal, StringFormat={}{0:MMM d, HH:mm}}" Width="115" />
+                    <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.4*" />
+                    <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" Width="90" />
+                    <DataGridTextColumn Header="Status" Binding="{Binding StatusNote}" Width="1.8*" />
+                  </DataGrid.Columns>
+                </DataGrid>
               </StackPanel>
             </Border>
           </UniformGrid>
 
-          <!-- Full MIT License Viewer -->
-          <Border Style="{StaticResource CardBorderStyle}" Padding="20">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="22">
             <StackPanel>
-              <TextBlock Text="Open-Source License (MIT License — see LICENSE in repository)"
-                         FontSize="15"
-                         FontWeight="SemiBold"
-                         Margin="0,0,0,10" />
-              <TextBox Text="{Binding MitLicenseText, Mode=OneWay}"
-                       IsReadOnly="True"
-                       TextWrapping="Wrap"
-                       VerticalScrollBarVisibility="Auto"
-                       Height="230"
-                       FontFamily="Cascadia Mono, Consolas"
-                       FontSize="12"
-                       Padding="12"
-                       Background="{DynamicResource SurfaceAltBrush}"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       BorderBrush="{DynamicResource BorderSubtleBrush}"
-                       BorderThickness="1"
-                       AutomationProperties.Name="MIT License text" />
+              <TextBlock Text="Activity timeline" Style="{StaticResource SectionTitleTextStyle}" />
+              <TextBlock Text="A local record of previews, organization runs, automation, utilities and undo operations." Style="{StaticResource MutedTextStyle}" Margin="0,5,0,14" />
+              <DataGrid ItemsSource="{Binding ActivityEvents}" Style="{StaticResource ModernDataGridStyle}" Height="330" AutomationProperties.Name="Activity timeline">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Time" Binding="{Binding TimestampLocal, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="145" />
+                  <DataGridTextColumn Header="Type" Binding="{Binding KindLabel}" Width="135" />
+                  <DataGridTextColumn Header="Event" Binding="{Binding Title}" Width="1.3*" />
+                  <DataGridTextColumn Header="Details" Binding="{Binding Summary}" Width="2.2*" />
+                  <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="1.5*" />
+                </DataGrid.Columns>
+              </DataGrid>
             </StackPanel>
           </Border>
+        </StackPanel>
+      </ScrollViewer>
 
+      <!-- ==================== SECTION 9: ABOUT ==================== -->
+      <ScrollViewer Grid.Row="1"
+                    Visibility="{Binding CurrentSection, Converter={StaticResource EnumToVis}, ConverterParameter=About}"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="AboutContent" Margin="28,24,28,32">
+          <Border Background="{DynamicResource HeroGradientBrush}" CornerRadius="20" Padding="34,32" Margin="0,0,0,16">
+            <Border.Effect>
+              <DropShadowEffect Color="{DynamicResource CardShadowColor}" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.18" />
+            </Border.Effect>
+            <Grid x:Name="AboutHeroGrid">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="AboutVersionColumn" Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Border Grid.Column="0" Width="72" Height="72" CornerRadius="18" Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Margin="0,0,22,0" VerticalAlignment="Center">
+                <Path Data="{StaticResource IconFolder}" Stroke="{DynamicResource HeroTextBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="File Organizer Pro" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextBrush}" />
+                <TextBlock Text="Safe Preview &amp; Sort for Windows" FontSize="15" Foreground="{DynamicResource HeroMutedTextBrush}" Margin="0,4,0,0" />
+                <TextBlock Text="A calm, powerful desktop companion that keeps Downloads, Desktop and your project folders tidy — with a full preview before anything changes."
+                           FontSize="13.5" Foreground="{DynamicResource HeroMutedTextBrush}" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" Margin="0,12,0,0" />
+              </StackPanel>
+              <Border x:Name="AboutVersionPanel" Grid.Row="0" Grid.Column="2" Background="{DynamicResource GlassSurfaceBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="16,12" VerticalAlignment="Center" Margin="22,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="VERSION" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource HeroMutedTextBrush}" />
+                  <TextBlock Text="{Binding AppVersion}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextBrush}" Margin="0,3,0,0" />
+                  <TextBlock Text="Windows 10 / 11 • 64-bit" FontSize="11.5" Foreground="{DynamicResource HeroMutedTextBrush}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Border>
+
+          <UniformGrid x:Name="AboutGrid" Columns="2">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,8,16">
+              <StackPanel>
+                <TextBlock Text="About the software" Style="{StaticResource SectionTitleTextStyle}" FontSize="18" />
+                <TextBlock Text="File Organizer Pro sorts loose files into clear category folders such as Images, Documents, Music, Archives, Code and Installers. You always see the complete plan first, choose how name conflicts are handled, and can review a detailed report afterwards."
+                           Style="{StaticResource MutedTextStyle}" FontSize="13.5" Margin="0,10,0,0" />
+                <TextBlock Text="Beyond one-time cleanup, it can watch folders, run scheduled auto-organize from the system tray, manage reusable profiles, rename files in bulk, find large files and exact duplicates, clean empty folders, and verify SHA-256 integrity."
+                           Style="{StaticResource MutedTextStyle}" FontSize="13.5" Margin="0,10,0,0" />
+                <WrapPanel Margin="0,18,0,0">
+                  <Border Background="{DynamicResource AccentSubtleBgBrush}" CornerRadius="999" Padding="12,6" Margin="0,0,8,8"><TextBlock Text="Preview first" FontWeight="SemiBold" Foreground="{DynamicResource AccentSubtleTextBrush}" /></Border>
+                  <Border Background="{DynamicResource AccentSubtleBgBrush}" CornerRadius="999" Padding="12,6" Margin="0,0,8,8"><TextBlock Text="Safe automation" FontWeight="SemiBold" Foreground="{DynamicResource AccentSubtleTextBrush}" /></Border>
+                  <Border Background="{DynamicResource AccentSubtleBgBrush}" CornerRadius="999" Padding="12,6" Margin="0,0,8,8"><TextBlock Text="Journal &amp; Undo" FontWeight="SemiBold" Foreground="{DynamicResource AccentSubtleTextBrush}" /></Border>
+                  <Border Background="{DynamicResource AccentSubtleBgBrush}" CornerRadius="999" Padding="12,6" Margin="0,0,0,8"><TextBlock Text="Power Tools" FontWeight="SemiBold" Foreground="{DynamicResource AccentSubtleTextBrush}" /></Border>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="8,0,0,16">
+              <StackPanel>
+                <TextBlock Text="Developer" Style="{StaticResource SectionTitleTextStyle}" FontSize="18" />
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                  <Border Width="58" Height="58" CornerRadius="999" Background="{DynamicResource AccentGradientBrush}" Margin="0,0,16,0">
+                    <TextBlock Text="SK" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextOnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Shohan Khan" FontSize="21" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="Creator &amp; Developer" Style="{StaticResource MutedTextStyle}" Margin="0,2,0,0" />
+                  </StackPanel>
+                </StackPanel>
+                <TextBlock Text="File Organizer Pro was created by Shohan Khan to make everyday file organization safer, clearer and less tedious — without scripts, guesswork or fear of losing track of important files."
+                           Style="{StaticResource MutedTextStyle}" FontSize="13.5" Margin="0,18,0,0" />
+                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="15,12" Margin="0,18,0,0">
+                  <TextBlock Text="{Binding CreatorCredit}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+
+          <Border Style="{StaticResource CardBorderStyle}" Padding="22">
+            <UniformGrid Columns="3">
+              <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Designed for clarity" FontWeight="SemiBold" FontSize="15" />
+                <TextBlock Text="Every important action explains what will happen before it happens." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+              </StackPanel>
+              <StackPanel Margin="7,0,7,0">
+                <TextBlock Text="Built for control" FontWeight="SemiBold" FontSize="15" />
+                <TextBlock Text="Rules, profiles, schedules and conflict handling stay in your hands." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+              </StackPanel>
+              <StackPanel Margin="14,0,0,0">
+                <TextBlock Text="Made to be trusted" FontWeight="SemiBold" FontSize="15" />
+                <TextBlock Text="Preview, journal, reports and Undo keep every run accountable." Style="{StaticResource MutedTextStyle}" Margin="0,6,0,0" />
+              </StackPanel>
+            </UniformGrid>
+          </Border>
         </StackPanel>
       </ScrollViewer>
 

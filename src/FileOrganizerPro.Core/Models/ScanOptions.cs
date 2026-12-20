@@ -26,6 +26,8 @@ public sealed class ScanOptions
 
     public int? FilterModifiedWithinDays { get; init; }
 
+    public int MinimumFileAgeMinutes { get; init; }
+
     public IReadOnlyList<CategoryRule> CategoryRules { get; init; } = [];
 
     public IReadOnlyList<AdvancedOrganizationRule> AdvancedRules { get; init; } = [];

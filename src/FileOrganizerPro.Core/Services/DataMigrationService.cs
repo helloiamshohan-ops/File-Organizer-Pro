@@ -121,6 +121,22 @@ public static class DataMigrationService
 
         loaded.WatchConfigs ??= [];
         loaded.ScheduleConfig ??= new InAppScheduleConfig();
+        loaded.ScheduleConfig.FolderPaths = (loaded.ScheduleConfig.FolderPaths ?? [])
+            .Append(loaded.ScheduleConfig.FolderPath)
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim())
+            .Distinct(PathSafetyGuard.PathComparer)
+            .ToList();
+        loaded.ScheduleConfig.FolderPath = loaded.ScheduleConfig.FolderPaths.FirstOrDefault() ?? string.Empty;
+        loaded.ScheduleConfig.IntervalMinutes = Math.Clamp(loaded.ScheduleConfig.IntervalMinutes, 1, 10080);
+        loaded.ScheduleConfig.QuietHoursStartHour = Math.Clamp(loaded.ScheduleConfig.QuietHoursStartHour, 0, 23);
+        loaded.ScheduleConfig.QuietHoursEndHour = Math.Clamp(loaded.ScheduleConfig.QuietHoursEndHour, 0, 23);
+        loaded.ScheduleConfig.MinimumFileAgeMinutes = Math.Clamp(loaded.ScheduleConfig.MinimumFileAgeMinutes, 0, 10080);
+        if (loaded.ScheduleConfig.CollisionPolicy == CollisionPolicy.Replace)
+        {
+            // Scheduled automation must never overwrite files unattended.
+            loaded.ScheduleConfig.CollisionPolicy = CollisionPolicy.Rename;
+        }
 
         return (loaded, migrated);
     }

@@ -34,6 +34,14 @@ public sealed class AppSettings
 
     public InAppScheduleConfig ScheduleConfig { get; set; } = new();
 
+    public bool StartWithWindows { get; set; }
+
+    public bool StartMinimizedToTray { get; set; } = true;
+
+    public bool MinimizeToTrayOnClose { get; set; } = true;
+
+    public bool ShowTrayNotifications { get; set; } = true;
+
     public AppSettings Clone()
     {
         return new AppSettings
@@ -52,7 +60,11 @@ public sealed class AppSettings
             AdvancedRules = AdvancedRules.Select(r => r.Clone()).ToList(),
             Profiles = Profiles.Select(p => p.Clone()).ToList(),
             WatchConfigs = WatchConfigs.Select(w => w.Clone()).ToList(),
-            ScheduleConfig = ScheduleConfig.Clone()
+            ScheduleConfig = ScheduleConfig.Clone(),
+            StartWithWindows = StartWithWindows,
+            StartMinimizedToTray = StartMinimizedToTray,
+            MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+            ShowTrayNotifications = ShowTrayNotifications
         };
     }
 }

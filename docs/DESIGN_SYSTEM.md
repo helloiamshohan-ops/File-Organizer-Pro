@@ -107,3 +107,31 @@ V3 expands default organization from 8 to 12 file families, covering common user
 - Files with no recognized extension, or with an extension not covered by any enabled rule, route to the `Other` family.
 - Dotfiles (`.gitignore`, `.env`) and files with no extension (`README`, `Makefile`) are never silently deleted or skipped — they are classified as `Other` and organized only when the user explicitly opts into organizing unmatched files.
 - Custom rules can be added in Settings & Rules; the rule validator rejects duplicate extensions across enabled categories and unsafe Windows folder names.
+
+
+## Version 3.1 — Responsive Premium Shell, Tray & Automation
+
+### Responsive breakpoints
+
+| Window width | Layout |
+| :--- | :--- |
+| `< 1040px` | Compact icon-only sidebar (78px), 20px page padding, quick folders in 2 columns, hero status stacked, stepper hidden |
+| `1040–1499px` | Standard sidebar (232px), 28px padding, dashboard insight below the main column |
+| `1500–2099px` | Wide sidebar (256px), 36px padding, dashboard insight rail on the right |
+| `>= 2100px` | Ultrawide sidebar (280px), 44px padding, insight rail and wider filter search |
+
+Content containers stretch with the window; fixed `MaxWidth` page caps were removed so fullscreen no longer leaves a large empty area on the right.
+
+### Premium shell
+
+- Blue-to-teal gradient hero with glass automation status panel.
+- 16px card radius, soft shadows, pill workflow stepper with active state, modern Power Tools tabs, and icon-chip quick actions.
+- Sidebar sections: Workflow, Power Tools (Utilities + Automation), Preferences.
+- About page contains only software and developer information.
+
+### Tray, startup and automation UX
+
+- The app can start with Windows minimized to the notification area.
+- Closing the window can minimize to tray; tray menu offers Open, Organize Now, Pause/Resume Automation, and Exit.
+- Automation supports multiple folders, interval, quiet hours, minimum file age, Rename/Skip conflict handling only, tray notifications, and journal-backed Undo.
+- Review-only mode remains available for users who never want files moved automatically.

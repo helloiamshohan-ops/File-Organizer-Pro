@@ -15,6 +15,8 @@ public sealed class WatchFolderConfig
 
     public string FolderPath { get; set; } = string.Empty;
 
+    public List<string> FolderPaths { get; set; } = [];
+
     public string ProfileId { get; set; } = string.Empty;
 
     public string ProfileName { get; set; } = "Default Profile";
@@ -34,6 +36,7 @@ public sealed class WatchFolderConfig
         {
             Id = Id,
             FolderPath = FolderPath,
+            FolderPaths = [.. FolderPaths],
             ProfileId = ProfileId,
             ProfileName = ProfileName,
             IsActive = IsActive,
@@ -75,6 +78,8 @@ public sealed class InAppScheduleConfig
 
     public string FolderPath { get; set; } = string.Empty;
 
+    public List<string> FolderPaths { get; set; } = [];
+
     public string ProfileId { get; set; } = string.Empty;
 
     public int IntervalMinutes { get; set; } = 60;
@@ -89,19 +94,50 @@ public sealed class InAppScheduleConfig
 
     public DateTime? LastRunUtc { get; set; }
 
+    public CollisionPolicy CollisionPolicy { get; set; } = CollisionPolicy.Rename;
+
+    public bool IncludeSubfolders { get; set; }
+
+    public bool OrganizeUnmatchedToOther { get; set; } = true;
+
+    public bool SkipHiddenAndSystemFiles { get; set; } = true;
+
+    public int MinimumFileAgeMinutes { get; set; } = 2;
+
+    public bool RunOnStartup { get; set; } = true;
+
+    public bool NotifyOnCompletion { get; set; } = true;
+
+    [JsonIgnore]
+    public IReadOnlyList<string> EffectiveFolderPaths =>
+        FolderPaths
+            .Append(FolderPath)
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     public InAppScheduleConfig Clone()
     {
         return new InAppScheduleConfig
         {
             IsEnabled = IsEnabled,
             FolderPath = FolderPath,
+            FolderPaths = [.. FolderPaths],
             ProfileId = ProfileId,
             IntervalMinutes = IntervalMinutes,
             ActionMode = ActionMode,
             UseQuietHours = UseQuietHours,
             QuietHoursStartHour = QuietHoursStartHour,
             QuietHoursEndHour = QuietHoursEndHour,
-            LastRunUtc = LastRunUtc
+            LastRunUtc = LastRunUtc,
+            CollisionPolicy = CollisionPolicy,
+            IncludeSubfolders = IncludeSubfolders,
+            OrganizeUnmatchedToOther = OrganizeUnmatchedToOther,
+            SkipHiddenAndSystemFiles = SkipHiddenAndSystemFiles,
+            MinimumFileAgeMinutes = MinimumFileAgeMinutes,
+            RunOnStartup = RunOnStartup,
+            NotifyOnCompletion = NotifyOnCompletion
         };
     }
 }

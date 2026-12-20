@@ -98,4 +98,24 @@
 
   <!-- Drag Overlay -->
   <SolidColorBrush x:Key="DropOverlayBgBrush" Color="#DFEFF6FF" />
+
+  <!-- Premium gradients & glass surfaces -->
+  <LinearGradientBrush x:Key="HeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#1D4ED8" Offset="0" />
+    <GradientStop Color="#2563EB" Offset="0.45" />
+    <GradientStop Color="#0F766E" Offset="1" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="SidebarGradientBrush" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#EEF3FB" Offset="0" />
+    <GradientStop Color="#E3ECF8" Offset="1" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#2563EB" Offset="0" />
+    <GradientStop Color="#0F766E" Offset="1" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="HeroTextBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="HeroMutedTextBrush" Color="#DBEAFE" />
+  <SolidColorBrush x:Key="GlassSurfaceBrush" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="GlassBorderBrush" Color="#55FFFFFF" />
+  <Color x:Key="CardShadowColor">#1E3A5F</Color>
 </ResourceDictionary>

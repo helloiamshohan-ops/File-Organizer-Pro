@@ -8,6 +8,8 @@ public enum NavigationSection
     Preview,
     ReviewAndOrganize,
     ResultsAndUndo,
+    Utilities,
+    Automation,
     Settings,
     About
 }
@@ -94,5 +96,32 @@ public static class UiOptionCatalog
     [
         new(AppTheme.Light, "Light theme"),
         new(AppTheme.Dark, "Dark theme")
+    ];
+
+    public static IReadOnlyList<OptionChoice<ScheduleActionMode>> ScheduleActionModes { get; } =
+    [
+        new(ScheduleActionMode.RunSafeNonOverwritingProfile, "Auto-organize safely (recommended)"),
+        new(ScheduleActionMode.QueueForReviewOnly, "Review only — never move automatically")
+    ];
+
+    public static IReadOnlyList<OptionChoice<CollisionPolicy>> AutomationCollisionPolicies { get; } =
+    [
+        new(CollisionPolicy.Rename, "Rename incoming file (never overwrite)"),
+        new(CollisionPolicy.Skip, "Skip conflicting file")
+    ];
+
+    public static IReadOnlyList<OptionChoice<BulkRenameCaseMode>> BulkRenameCaseModes { get; } =
+    [
+        new(BulkRenameCaseMode.Preserve, "Keep original case"),
+        new(BulkRenameCaseMode.TitleCase, "Title Case"),
+        new(BulkRenameCaseMode.Lowercase, "lowercase"),
+        new(BulkRenameCaseMode.Uppercase, "UPPERCASE")
+    ];
+
+    public static IReadOnlyList<OptionChoice<BulkRenameNumberingMode>> BulkRenameNumberingModes { get; } =
+    [
+        new(BulkRenameNumberingMode.None, "No numbering"),
+        new(BulkRenameNumberingMode.TwoDigits, "Add (01), (02), ..."),
+        new(BulkRenameNumberingMode.ThreeDigits, "Add (001), (002), ...")
     ];
 }
