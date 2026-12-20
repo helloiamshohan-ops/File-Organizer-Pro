@@ -165,7 +165,9 @@ public sealed class ViewModelAndUiLayoutTests
                     (1180, 760),
                     (1024, 640),
                     (860, 580),
-                    (1440, 900)
+                    (1440, 900),
+                    (1920, 1080),
+                    (2560, 1080)
                 ];
 
                 NavigationSection[] allSections =
@@ -174,6 +176,8 @@ public sealed class ViewModelAndUiLayoutTests
                     NavigationSection.Preview,
                     NavigationSection.ReviewAndOrganize,
                     NavigationSection.ResultsAndUndo,
+                    NavigationSection.Utilities,
+                    NavigationSection.Automation,
                     NavigationSection.Settings,
                     NavigationSection.About
                 ];
@@ -219,6 +223,16 @@ public sealed class ViewModelAndUiLayoutTests
                 rootLayout.UpdateLayout();
                 var labeledElements = CountLabeledAccessibleElements(rootLayout);
                 Assert.True(labeledElements >= 8, $"Expected at least 8 accessible labeled controls, found {labeledElements}.");
+
+                // Fullscreen dashboard content must stretch instead of leaving
+                // a large empty area on the right.
+                vm.CurrentSection = NavigationSection.Home;
+                rootLayout.Measure(new Size(1920, 1080));
+                rootLayout.Arrange(new Rect(0, 0, 1920, 1080));
+                rootLayout.UpdateLayout();
+                var homeContent = Assert.IsAssignableFrom<FrameworkElement>(window.FindName("HomeContent"));
+                Assert.True(homeContent.ActualWidth > 1500,
+                    $"Home content should use fullscreen width, but was {homeContent.ActualWidth:0.#}px.");
 
                 // Verify About credit text
                 Assert.Equal("Created by Shohan Khan", vm.CreatorCredit);

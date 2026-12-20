@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using FileOrganizerPro.Core.Models;
+using Application = System.Windows.Application;
 
 namespace FileOrganizerPro.App.Converters;
 
@@ -167,6 +168,36 @@ public sealed class OutcomeBadgeBrushConverter : IValueConverter
         }
 
         return isForeground ? Brushes.DarkSlateGray : Brushes.Gainsboro;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
+
+public sealed class EqualityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is null || parameter is null)
+        {
+            return false;
+        }
+
+        if (value is IConvertible && parameter is string parameterText)
+        {
+            try
+            {
+                var converted = System.Convert.ChangeType(parameterText, value.GetType(), culture);
+                return value.Equals(converted);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        return string.Equals(value.ToString(), parameter.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

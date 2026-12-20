@@ -11,7 +11,7 @@ public sealed class WatchServiceStatus
     public string StatusMessage { get; init; } = string.Empty;
 }
 
-public sealed class FolderWatchService
+public sealed class FolderWatchService : IDisposable
 {
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly List<WatchedFileQueueItem> _queue = [];
@@ -52,7 +52,7 @@ public sealed class FolderWatchService
         }
 
         // Stop existing watcher for this folder first
-        StopWatch(config.Id);
+        StopWatch(config.FolderPath);
 
         var watcher = new FileSystemWatcher(config.FolderPath)
         {
@@ -205,7 +205,7 @@ public sealed class FolderWatchService
             QueuedFilesCount = _queue.Count,
             IsPaused = _isPaused,
             StatusMessage = _isPaused
-                ? "Watching is paused. Files are still being queued for your review."
+                ? "Watching is paused. New files are not being queued until you resume."
                 : _watchers.Count > 0
                     ? $"{_watchers.Count} folder(s) being watched. New files go to the review queue by default."
                     : "No folders are currently being watched."

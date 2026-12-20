@@ -1,6 +1,7 @@
 using System.IO.Packaging;
 using System.Windows;
 using FileOrganizerPro.Core.Models;
+using Application = System.Windows.Application;
 
 namespace FileOrganizerPro.App.Services;
 
